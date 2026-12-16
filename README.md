@@ -16,8 +16,8 @@ Multi-board embedded firmware for [OpenBoatLink (OBL)](https://github.com/OpenBo
 - `src/app/` — Shared OBL application loop.
 - `drivers/radio/` — Transceiver adapters (`sx126x/`, `lr11xx/`, `lr2021/`, `mock/`).
 - `drivers/gnss/` — GNSS NMEA/UBX + PPS capture drivers.
-- `drivers/display/` — Display drivers (`oled/`, `eink/`).
-- `boards/` — Per-board pinouts and build configurations.
+- `drivers/display/` — Display controller drivers (`sh1106/`, `ssd1680/`, `none/`).
+- `boards/` — Per-board pinouts and `board.ini` target configs (selected automatically via `extra_configs`).
 - `.planning/` — GSD planning workspace.
 
 ## License
