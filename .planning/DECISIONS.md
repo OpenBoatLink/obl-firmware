@@ -19,6 +19,7 @@ Rules that every device needs are in `obl-core/.planning/ARCHITECTURE.md`, secti
 | A club or any individual can run a local regatta with its own radio modules and key, for example a club antenna and a module on the committee boat, using nothing the official agenda of the sailing area books (19 December 2026). | Local regattas and training need no sailing area infrastructure; `obl-core` NODE-10 |
 | The Wio Tracker L1 gets a time pulse: one added wire joins the time pulse output of its GNSS receiver to a free pin of the microcontroller. The board files of this repository describe the board with that wire (20 December 2026). | The board has no time pulse as sold; with it the device keeps its own exact time instead of deriving it from received packets |
 | A committee node without its own internet link (no Wi-Fi, no mobile network), such as the Wio Tracker L1, keeps its records in its own flash or passes them over Bluetooth to a phone app. The phone app either acts as the server itself or passes the records on to a shore server (20 December 2026). | The Wio Tracker L1 has Bluetooth but no internet link; the phone has one. This matches `obl-shore`, where a committee station is a microcontroller that keeps the slot timing plus a computer or phone that runs the station libraries |
+| Every device runs this project's own bootloader, which takes updates over the air. It replaces the bootloader a board is sold with, such as the factory update bootloader of the Wio Tracker L1 (20 December 2026). | One update path for all devices; signed images and a return to the old image need a bootloader that this project controls |
 | The first firmware is built on Zephyr. `obl-core` stays platform agnostic and comes in through its Zephyr module. A firmware on another system, such as PlatformIO or ESP-IDF, can be added later (19 December 2026). | Zephyr supports nRF, STM32 and ESP32; nothing was built yet, so the change costs nothing. The radio drivers stay own code in `drivers/radio/`, because Zephyr's LoRa interface has no 2-GFSK for HB and no sending at an exact time |
 
 ## Proposed, not yet decided
@@ -27,7 +28,8 @@ Rules that every device needs are in `obl-core/.planning/ARCHITECTURE.md`, secti
   - transfer over Bluetooth from the phone, or over Wi-Fi where the device has it;
   - only with a sufficiently charged battery;
   - the phone fetches the track first;
-  - only signed firmware, with a return to the old version if the new one does not start.
+  - only signed firmware, with a return to the old version if the new one does not start;
+  - the own bootloader built on MCUboot (Apache 2.0, maintained with Zephyr) rather than written from scratch.
 - **Own LoRa packets as the track of small trackers:** about 0.5 MB for 5 days at one packet every 30 s. They mark the turns, which 0.1 Hz cuts off: at 8 knots a boat sails about 40 m in 10 s.
 - **Radio modules of a local regatta:** the race officer's phone scans the code on a module and certifies it over Bluetooth as committee or mark; the module then takes commands only from that phone (`obl-core` SPEC-PROPOSALS P23).
 - **Same records over USB and Bluetooth:** a committee node passes the phone the same records that a station passes its Linux computer over USB (`obl-shore` Shore Link format), so the phone app uses the same station libraries.
@@ -38,7 +40,7 @@ Rules that every device needs are in `obl-core/.planning/ARCHITECTURE.md`, secti
 | Topic | Value | Source |
 | --- | --- | --- |
 | Data storage | 2 MB flash chip, no SD card | block diagram |
-| Space for firmware | 792 KB; the test firmware uses 121 KB | linker script, build |
+| Space for firmware | 792 KB with the factory bootloader; the test firmware uses 121 KB. Changes when the own bootloader replaces it | linker script, build |
 | Old and new firmware side by side | up to about 396 KB | calculated |
 | GNSS time pulse | not connected as sold, as far as the block diagram shows; added with one wire (20 December 2026) | block diagram, test firmware, decision above |
 | Battery | 2300 mAh | owner, shop pages |
@@ -70,3 +72,4 @@ Storage with 16 bytes per fix, a format that is not designed yet:
 5. Current of a 10 Hz receiver at 1 Hz and at 10 Hz. The specification assumes only 10 % more at 10 Hz, from data sheets. If that holds, a slower rate saves memory but hardly any battery (19 December 2026, `obl-core` SPEC-PROPOSALS P20).
 6. The added time pulse wire: which pin of the GNSS receiver and which free pin of the microcontroller, and whether the pulse arrives with the precision the timing needs.
 7. Whether Bluetooth to a phone carries everything a committee node hears in a race with many boats, and how long its flash bridges a lost phone link.
+8. How the factory bootloader is replaced on each board (debug probe, or a one-time installer through the factory bootloader), and the flash map with the own bootloader.
