@@ -48,7 +48,7 @@ Every OBL device carries out what `obl-core` decides at the exact moment it asks
 - `obl-shore` defines how a station works: a microcontroller with the radio passes records over USB to a Linux computer, in the same record format that runs to the server.
 - Specification: draft v0.7, kept outside this repository, with the amendments listed for v0.71 in `obl-core`. HB: 2-GFSK at 300 kbit/s in 1 ms slots. LoRa: SF7, 250 kHz. A device sends within ±5 µs of its slot, a tier 3 device that sends only LoRa within ±0.7 ms.
 - `.planning/DECISIONS.md` holds what was decided for devices from 17 to 19 December 2026, the proposals not yet decided, the facts of the Wio Tracker L1 (with the time pulse wire added on 20 December 2026) and a list of things to test on hardware. It stays the place for device decisions.
-- Zephyr's LoRa interface covers neither 2-GFSK nor sending at an exact time, so the radio drivers are this project's own code. Semtech publishes LR2021 support as a Zephyr module; its licence is to be checked before any use.
+- Zephyr's LoRa interface has GFSK since Zephyr 4.5, but no sending at an exact time, no receive time stamp and no LR2021 driver, so the radio drivers are this project's own code. Semtech's C drivers for SX126x and LR20xx and its Zephyr module are under the Clear BSD licence, which is permissive but grants no patent rights (research of 20 December 2026).
 - An earlier radio test program, not part of this repository, exchanged HB and LoRa packets between a T-Beam 1W LR2021 and a Wio Tracker L1 with the v0.7 radio settings. It is a reference for the drivers, not the start of this firmware.
 - The current `README.md` still describes a PlatformIO layout (`board.ini`, `extra_configs`); it is rewritten when the structure is built.
 
@@ -67,7 +67,7 @@ Every OBL device carries out what `obl-core` decides at the exact moment it asks
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
 | Zephyr is the first firmware target; `obl-core` comes in through its Zephyr module | Supports nRF, STM32 and ESP32; nothing was built yet (19 December 2026) | ✓ Decided |
-| Radio drivers are own code | Zephyr's LoRa interface has no 2-GFSK and no sending at an exact time (19 December 2026) | ✓ Decided |
+| Radio drivers are own code | Zephyr's LoRa interface has no sending at an exact time, no receive time stamp and no LR2021 driver (19 December 2026; reason corrected 20 December 2026, Zephyr 4.5 has GFSK) | ✓ Decided |
 | The firmware is written in C | Same language as `obl-core` and Zephyr (20 December 2026) | ✓ Decided |
 | One application for all roles, with shared and role folders | The roles share most of their code (20 December 2026) | ✓ Decided |
 | The role is chosen on the device, among the roles the board can play | One image per board; a module can change role without reflashing; boards without a needed feature are limited to some roles (20 December 2026) | ✓ Decided |
