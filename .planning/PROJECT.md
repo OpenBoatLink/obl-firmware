@@ -24,7 +24,7 @@ Every OBL device carries out what `obl-core` decides at the exact moment it asks
 - [ ] GNSS with time pulse where the board has one; the Wio Tracker L1 gets it through one added wire. A board without a time pulse derives its time from received packets
 - [ ] `obl-core` comes in as a pinned dependency through its Zephyr module; the firmware turns hardware events into `obl-core` events and carries out its actions, and implements its port interfaces (crypto, keystore, random, storage)
 - [ ] On-board recording in flash, within a storage budget per board
-- [ ] Phone link over Bluetooth Low Energy; a device joins a regatta through the phone or by actions on the device itself
+- [ ] Phone link over Bluetooth Low Energy; a device joins a regatta through the phone or by actions on the device itself. A committee node without its own internet link (such as the Wio Tracker L1) keeps its records in flash and passes them over Bluetooth to the phone app, which acts as the server or passes them on to a shore server
 - [ ] A small screen (OLED or e-ink) or a few LEDs, and a button
 - [ ] Power management, including a long-race mode
 - [ ] Updates over the air: signed images, return to the old image if the new one does not start, only on a command from the phone, refused while the boat is racing
@@ -73,6 +73,7 @@ Every OBL device carries out what `obl-core` decides at the exact moment it asks
 | The role is chosen on the device, among the roles the board can play | One image per board; a module can change role without reflashing; boards without a needed feature are limited to some roles (20 December 2026) | ✓ Decided |
 | First boards: Wio Tracker L1, T-Beam 1W LR2021, RAK4631, `native_sim` | Test boards at hand, a common board with Zephyr support, and tests without hardware (20 December 2026) | ✓ Decided |
 | The Wio Tracker L1 gets its GNSS time pulse through one added wire; its board files describe it with that wire | The board has none as sold; with it the device keeps its own exact time (20 December 2026) | ✓ Decided |
+| A committee node without internet keeps its records in flash or passes them over Bluetooth to the phone app, which acts as the server or bridges to a shore server | The Wio Tracker L1 has no Wi-Fi or mobile network; the phone has (20 December 2026) | ✓ Decided |
 | The roadmap reaches complete devices; protocol phases wait for `obl-core` | Drivers and structure first, the protocol when `obl-core` delivers it (20 December 2026) | ✓ Decided |
 
 ## Evolution

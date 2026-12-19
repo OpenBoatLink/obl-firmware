@@ -18,6 +18,7 @@ Rules that every device needs are in `obl-core/.planning/ARCHITECTURE.md`, secti
 | Every device carries its OBL address as a barcode or QR code, on a label or on its screen (19 December 2026). | A club scans it to invite a device without a phone to a regatta; `obl-core` SPEC-PROPOSALS P22 |
 | A club or any individual can run a local regatta with its own radio modules and key, for example a club antenna and a module on the committee boat, using nothing the official agenda of the sailing area books (19 December 2026). | Local regattas and training need no sailing area infrastructure; `obl-core` NODE-10 |
 | The Wio Tracker L1 gets a time pulse: one added wire joins the time pulse output of its GNSS receiver to a free pin of the microcontroller. The board files of this repository describe the board with that wire (20 December 2026). | The board has no time pulse as sold; with it the device keeps its own exact time instead of deriving it from received packets |
+| A committee node without its own internet link (no Wi-Fi, no mobile network), such as the Wio Tracker L1, keeps its records in its own flash or passes them over Bluetooth to a phone app. The phone app either acts as the server itself or passes the records on to a shore server (20 December 2026). | The Wio Tracker L1 has Bluetooth but no internet link; the phone has one. This matches `obl-shore`, where a committee station is a microcontroller that keeps the slot timing plus a computer or phone that runs the station libraries |
 | The first firmware is built on Zephyr. `obl-core` stays platform agnostic and comes in through its Zephyr module. A firmware on another system, such as PlatformIO or ESP-IDF, can be added later (19 December 2026). | Zephyr supports nRF, STM32 and ESP32; nothing was built yet, so the change costs nothing. The radio drivers stay own code in `drivers/radio/`, because Zephyr's LoRa interface has no 2-GFSK for HB and no sending at an exact time |
 
 ## Proposed, not yet decided
@@ -29,6 +30,7 @@ Rules that every device needs are in `obl-core/.planning/ARCHITECTURE.md`, secti
   - only signed firmware, with a return to the old version if the new one does not start.
 - **Own LoRa packets as the track of small trackers:** about 0.5 MB for 5 days at one packet every 30 s. They mark the turns, which 0.1 Hz cuts off: at 8 knots a boat sails about 40 m in 10 s.
 - **Radio modules of a local regatta:** the race officer's phone scans the code on a module and certifies it over Bluetooth as committee or mark; the module then takes commands only from that phone (`obl-core` SPEC-PROPOSALS P23).
+- **Same records over USB and Bluetooth:** a committee node passes the phone the same records that a station passes its Linux computer over USB (`obl-shore` Shore Link format), so the phone app uses the same station libraries.
 - **Long-race mode:** the GNSS receiver itself gives only one fix every 10 s and sleeps in between. The effect on timing and on the LoRa track has to be tested.
 
 ## Seeed Wio Tracker L1
@@ -45,7 +47,8 @@ Rules that every device needs are in `obl-core/.planning/ARCHITECTURE.md`, secti
 What follows from this:
 
 - As sold it suits only a tier 3 boat: without a time pulse it derives its timing from received packets, so it does not suit a committee boat.
-- With the added wire it has its own time pulse, so timing no longer rules out other roles. Which roles it plays is still decided by its other hardware: it has no power amplifier and runs on a battery.
+- With the added wire it has its own time pulse, so timing no longer rules out other roles. Which roles it plays is still decided by its other hardware: it has no power amplifier, runs on a battery and has no internet link of its own.
+- As a committee node it needs a phone for more than a small race. On its own it keeps its records only in its 2 MB flash: `obl-shore` estimates that 4 MB in a microcontroller bridge about one hour of a club race but only 6 minutes with 150 boats.
 - 5 race days of 8 hours need 1800 to 2000 mAh, so one charge is enough, with little reserve.
 - 5 days without a break need 5400 to 6000 mAh. The battery would be empty after about 2 days. One charge is enough only below 19 mA on average.
 
@@ -66,3 +69,4 @@ Storage with 16 bytes per fix, a format that is not designed yet:
 4. Timing and LoRa track with one fix every 10 s.
 5. Current of a 10 Hz receiver at 1 Hz and at 10 Hz. The specification assumes only 10 % more at 10 Hz, from data sheets. If that holds, a slower rate saves memory but hardly any battery (19 December 2026, `obl-core` SPEC-PROPOSALS P20).
 6. The added time pulse wire: which pin of the GNSS receiver and which free pin of the microcontroller, and whether the pulse arrives with the precision the timing needs.
+7. Whether Bluetooth to a phone carries everything a committee node hears in a race with many boats, and how long its flash bridges a lost phone link.
