@@ -1,0 +1,65 @@
+# Decisions for the device firmware
+
+Collected on 17 December 2026, while `obl-core` was being planned. This repository has no plan yet. When its planning starts, these points go into PROJECT.md and REQUIREMENTS.md.
+
+Rules that every device needs are in `obl-core/.planning/ARCHITECTURE.md`, section 3. Antennas, server and sailing area agenda are in `obl-shore/.planning/`. An extended sailing area is a sailing area that needs more than one infrastructure point (antenna); a small sailing area is covered by one. "Sailing area" in names such as "sailing area agenda" means an extended one (19 December 2026).
+
+## Decided
+
+| Decision | Reason |
+| --- | --- |
+| The device with the radio runs the whole protocol. A phone is only display and interface, for a boat or the committee. | Tracking must not depend on a phone |
+| Any microcontroller can be used. Drivers for radio, GNSS, Bluetooth and storage stay separate from the rest. | Boards and build systems can change later |
+| Firmware updates over the air start only with a command from the phone. | No unexpected update |
+| The device refuses an update while the boat is racing. | The phone may not know the race state |
+| A track can be recorded at 0.1, 0.2, 0.5 or 1 Hz, or with every fix, as set for the event. | Races over 5 days |
+| A device has at least a small screen (OLED or e-ink) or a few LEDs. A device with neither is operated from the phone once it is connected by Bluetooth (19 December 2026). | The crew must see whether the device has joined a regatta; `obl-core` NODE-09 |
+| Every device has a button, or a connection to a phone whose app acts as its button (19 December 2026). | Joining a regatta on the device itself needs one action; `obl-core` NODE-09 |
+| Every device carries its OBL address as a barcode or QR code, on a label or on its screen (19 December 2026). | A club scans it to invite a device without a phone to a regatta; `obl-core` SPEC-PROPOSALS P22 |
+| A club or any individual can run a local regatta with its own radio modules and key, for example a club antenna and a module on the committee boat, using nothing the official agenda of the sailing area books (19 December 2026). | Local regattas and training need no sailing area infrastructure; `obl-core` NODE-10 |
+| The first firmware is built on Zephyr. `obl-core` stays platform agnostic and comes in through its Zephyr module. A firmware on another system, such as PlatformIO or ESP-IDF, can be added later (19 December 2026). | Zephyr supports nRF, STM32 and ESP32; nothing was built yet, so the change costs nothing. The radio drivers stay own code in `drivers/radio/`, because Zephyr's LoRa interface has no 2-GFSK for HB and no sending at an exact time |
+
+## Proposed, not yet decided
+
+- **Update:**
+  - transfer over Bluetooth from the phone, or over Wi-Fi where the device has it;
+  - only with a sufficiently charged battery;
+  - the phone fetches the track first;
+  - only signed firmware, with a return to the old version if the new one does not start.
+- **Own LoRa packets as the track of small trackers:** about 0.5 MB for 5 days at one packet every 30 s. They mark the turns, which 0.1 Hz cuts off: at 8 knots a boat sails about 40 m in 10 s.
+- **Radio modules of a local regatta:** the race officer's phone scans the code on a module and certifies it over Bluetooth as committee or mark; the module then takes commands only from that phone (`obl-core` SPEC-PROPOSALS P23).
+- **Long-race mode:** the GNSS receiver itself gives only one fix every 10 s and sleeps in between. The effect on timing and on the LoRa track has to be tested.
+
+## Seeed Wio Tracker L1
+
+| Topic | Value | Source |
+| --- | --- | --- |
+| Data storage | 2 MB flash chip, no SD card | block diagram |
+| Space for firmware | 792 KB; the test firmware uses 121 KB | linker script, build |
+| Old and new firmware side by side | up to about 396 KB | calculated |
+| GNSS time pulse | not connected, as far as the block diagram shows | block diagram, test firmware |
+| Battery | 2300 mAh | owner, shop pages |
+| Current with GNSS and receiver always on | 45 to 50 mA | estimated, **not measured** |
+
+What follows from this:
+
+- It suits a tier 3 boat. Without a time pulse it derives its timing from received packets, so it does not suit a committee boat.
+- 5 race days of 8 hours need 1800 to 2000 mAh, so one charge is enough, with little reserve.
+- 5 days without a break need 5400 to 6000 mAh. The battery would be empty after about 2 days. One charge is enough only below 19 mA on average.
+
+Storage with 16 bytes per fix, a format that is not designed yet:
+
+| Rate | 5 days without a break | Fits into 2 MB |
+| --- | --- | --- |
+| 0.1 Hz | 0.7 MB | yes |
+| 0.2 Hz | 1.4 MB | yes, but not if 800 KB are reserved for updates |
+| 0.5 Hz | 3.5 MB | no, about 3 days |
+| 1 Hz | 6.9 MB | no, about 1.5 days |
+
+## To test
+
+1. Current of the Wio Tracker with GNSS always on, and with one fix every 10 s.
+2. What its bootloader does when an update is interrupted.
+3. Whether the pin header is fitted, in case an SD card module is needed.
+4. Timing and LoRa track with one fix every 10 s.
+5. Current of a 10 Hz receiver at 1 Hz and at 10 Hz. The specification assumes only 10 % more at 10 Hz, from data sheets. If that holds, a slower rate saves memory but hardly any battery (19 December 2026, `obl-core` SPEC-PROPOSALS P20).
