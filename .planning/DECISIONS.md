@@ -1,6 +1,6 @@
 # Decisions for the device firmware
 
-Collected on 17 December 2026, while `obl-core` was being planned. This repository has no plan yet. When its planning starts, these points go into PROJECT.md and REQUIREMENTS.md.
+Collected from 17 December 2026, while `obl-core` was being planned. Planning of this repository started on 20 December 2026: `PROJECT.md` takes up these points, and new device decisions are still written here.
 
 Rules that every device needs are in `obl-core/.planning/ARCHITECTURE.md`, section 3. Antennas, server and sailing area agenda are in `obl-shore/.planning/`. An extended sailing area is a sailing area that needs more than one infrastructure point (antenna); a small sailing area is covered by one. "Sailing area" in names such as "sailing area agenda" means an extended one (19 December 2026).
 
@@ -17,6 +17,7 @@ Rules that every device needs are in `obl-core/.planning/ARCHITECTURE.md`, secti
 | Every device has a button, or a connection to a phone whose app acts as its button (19 December 2026). | Joining a regatta on the device itself needs one action; `obl-core` NODE-09 |
 | Every device carries its OBL address as a barcode or QR code, on a label or on its screen (19 December 2026). | A club scans it to invite a device without a phone to a regatta; `obl-core` SPEC-PROPOSALS P22 |
 | A club or any individual can run a local regatta with its own radio modules and key, for example a club antenna and a module on the committee boat, using nothing the official agenda of the sailing area books (19 December 2026). | Local regattas and training need no sailing area infrastructure; `obl-core` NODE-10 |
+| The Wio Tracker L1 gets a time pulse: one added wire joins the time pulse output of its GNSS receiver to a free pin of the microcontroller. The board files of this repository describe the board with that wire (20 December 2026). | The board has no time pulse as sold; with it the device keeps its own exact time instead of deriving it from received packets |
 | The first firmware is built on Zephyr. `obl-core` stays platform agnostic and comes in through its Zephyr module. A firmware on another system, such as PlatformIO or ESP-IDF, can be added later (19 December 2026). | Zephyr supports nRF, STM32 and ESP32; nothing was built yet, so the change costs nothing. The radio drivers stay own code in `drivers/radio/`, because Zephyr's LoRa interface has no 2-GFSK for HB and no sending at an exact time |
 
 ## Proposed, not yet decided
@@ -37,13 +38,14 @@ Rules that every device needs are in `obl-core/.planning/ARCHITECTURE.md`, secti
 | Data storage | 2 MB flash chip, no SD card | block diagram |
 | Space for firmware | 792 KB; the test firmware uses 121 KB | linker script, build |
 | Old and new firmware side by side | up to about 396 KB | calculated |
-| GNSS time pulse | not connected, as far as the block diagram shows | block diagram, test firmware |
+| GNSS time pulse | not connected as sold, as far as the block diagram shows; added with one wire (20 December 2026) | block diagram, test firmware, decision above |
 | Battery | 2300 mAh | owner, shop pages |
 | Current with GNSS and receiver always on | 45 to 50 mA | estimated, **not measured** |
 
 What follows from this:
 
-- It suits a tier 3 boat. Without a time pulse it derives its timing from received packets, so it does not suit a committee boat.
+- As sold it suits only a tier 3 boat: without a time pulse it derives its timing from received packets, so it does not suit a committee boat.
+- With the added wire it has its own time pulse, so timing no longer rules out other roles. Which roles it plays is still decided by its other hardware: it has no power amplifier and runs on a battery.
 - 5 race days of 8 hours need 1800 to 2000 mAh, so one charge is enough, with little reserve.
 - 5 days without a break need 5400 to 6000 mAh. The battery would be empty after about 2 days. One charge is enough only below 19 mA on average.
 
@@ -63,3 +65,4 @@ Storage with 16 bytes per fix, a format that is not designed yet:
 3. Whether the pin header is fitted, in case an SD card module is needed.
 4. Timing and LoRa track with one fix every 10 s.
 5. Current of a 10 Hz receiver at 1 Hz and at 10 Hz. The specification assumes only 10 % more at 10 Hz, from data sheets. If that holds, a slower rate saves memory but hardly any battery (19 December 2026, `obl-core` SPEC-PROPOSALS P20).
+6. The added time pulse wire: which pin of the GNSS receiver and which free pin of the microcontroller, and whether the pulse arrives with the precision the timing needs.

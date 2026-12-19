@@ -21,7 +21,7 @@ Every OBL device carries out what `obl-core` decides at the exact moment it asks
 - [ ] Whether all roles fit into the flash of the smallest board is measured on every build, not assumed
 - [ ] Boards: Seeed Wio Tracker L1 (OLED and e-ink), LilyGo T-Beam 1W LR2021, RAK4631, and Zephyr's `native_sim` on a PC with a simulated radio
 - [ ] Own radio drivers for the SX126x and LR2021 families: HB (2-GFSK) and LoRa, sending and listening at an exact time
-- [ ] GNSS with time pulse where the board has one; a board without derives its time from received packets
+- [ ] GNSS with time pulse where the board has one; the Wio Tracker L1 gets it through one added wire. A board without a time pulse derives its time from received packets
 - [ ] `obl-core` comes in as a pinned dependency through its Zephyr module; the firmware turns hardware events into `obl-core` events and carries out its actions, and implements its port interfaces (crypto, keystore, random, storage)
 - [ ] On-board recording in flash, within a storage budget per board
 - [ ] Phone link over Bluetooth Low Energy; a device joins a regatta through the phone or by actions on the device itself
@@ -47,7 +47,7 @@ Every OBL device carries out what `obl-core` decides at the exact moment it asks
 - `obl-core` is the C99 reference library of the protocol. Its phase 1 (structure) is done; protocol code starts in its phase 2. It never touches hardware: it receives events (time, fix, packet, command) and returns actions (send these bytes at that time, listen there). Its `docs/porting.md` lists which of its layers each kind of device needs.
 - `obl-shore` defines how a station works: a microcontroller with the radio passes records over USB to a Linux computer, in the same record format that runs to the server.
 - Specification: draft v0.7, kept outside this repository, with the amendments listed for v0.71 in `obl-core`. HB: 2-GFSK at 300 kbit/s in 1 ms slots. LoRa: SF7, 250 kHz. A device sends within ±5 µs of its slot, a tier 3 device that sends only LoRa within ±0.7 ms.
-- `.planning/DECISIONS.md` holds what was decided for devices from 17 to 19 December 2026, the proposals not yet decided, the facts of the Wio Tracker L1 and a list of things to test on hardware. It stays the place for device decisions.
+- `.planning/DECISIONS.md` holds what was decided for devices from 17 to 19 December 2026, the proposals not yet decided, the facts of the Wio Tracker L1 (with the time pulse wire added on 20 December 2026) and a list of things to test on hardware. It stays the place for device decisions.
 - Zephyr's LoRa interface covers neither 2-GFSK nor sending at an exact time, so the radio drivers are this project's own code. Semtech publishes LR2021 support as a Zephyr module; its licence is to be checked before any use.
 - An earlier radio test program, not part of this repository, exchanged HB and LoRa packets between a T-Beam 1W LR2021 and a Wio Tracker L1 with the v0.7 radio settings. It is a reference for the drivers, not the start of this firmware.
 - The current `README.md` still describes a PlatformIO layout (`board.ini`, `extra_configs`); it is rewritten when the structure is built.
@@ -72,6 +72,7 @@ Every OBL device carries out what `obl-core` decides at the exact moment it asks
 | One application for all roles, with shared and role folders | The roles share most of their code (20 December 2026) | ✓ Decided |
 | The role is chosen on the device, among the roles the board can play | One image per board; a module can change role without reflashing; boards without a needed feature are limited to some roles (20 December 2026) | ✓ Decided |
 | First boards: Wio Tracker L1, T-Beam 1W LR2021, RAK4631, `native_sim` | Test boards at hand, a common board with Zephyr support, and tests without hardware (20 December 2026) | ✓ Decided |
+| The Wio Tracker L1 gets its GNSS time pulse through one added wire; its board files describe it with that wire | The board has none as sold; with it the device keeps its own exact time (20 December 2026) | ✓ Decided |
 | The roadmap reaches complete devices; protocol phases wait for `obl-core` | Drivers and structure first, the protocol when `obl-core` delivers it (20 December 2026) | ✓ Decided |
 
 ## Evolution
