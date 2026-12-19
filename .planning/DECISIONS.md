@@ -20,6 +20,10 @@ Rules that every device needs are in `obl-core/.planning/ARCHITECTURE.md`, secti
 | The Wio Tracker L1 gets a time pulse: one added wire joins the time pulse output of its GNSS receiver to a free pin of the microcontroller. The board files of this repository describe the board with that wire (20 December 2026). | The board has no time pulse as sold; with it the device keeps its own exact time instead of deriving it from received packets |
 | A committee node without its own internet link (no Wi-Fi, no mobile network), such as the Wio Tracker L1, keeps its records in its own flash or passes them over Bluetooth to a phone app. The phone app either acts as the server itself or passes the records on to a shore server (20 December 2026). | The Wio Tracker L1 has Bluetooth but no internet link; the phone has one. This matches `obl-shore`, where a committee station is a microcontroller that keeps the slot timing plus a computer or phone that runs the station libraries |
 | Every device runs this project's own bootloader, which takes updates over the air. It replaces the bootloader a board is sold with, such as the factory update bootloader of the Wio Tracker L1 (20 December 2026). | One update path for all devices; signed images and a return to the old image need a bootloader that this project controls |
+| The own bootloader is built on MCUboot: only signed images, a test boot that the new image must confirm, otherwise a return to the old image. This project supplies its configuration, the keys and a flash map per board (20 December 2026). | MCUboot is Apache 2.0, maintained with Zephyr and already safe against power cuts during an update; writing a bootloader from scratch would put that risk on every device |
+| A station radio can also be updated by cable from the station program on its computer, besides over the air from a phone: signed images only, refused while racing, with the same return to the old image (20 December 2026). | A station has no phone of its own, and its computer is next to it |
+| A committee node passes the phone the same records that a station passes its computer over USB (`obl-shore` Shore Link format), so the phone app uses the same station libraries (20 December 2026, also written in `obl-shore` ARCHITECTURE section 3). | One format from the radio to the server |
+| The first version also has: long-race mode, crew actions on the device (assistance request, retirement, bearing and distance to an emergency for safety boats), a radio test in service mode, and read-out of the on-board record by a club station at the slipway (20 December 2026). | Chosen by the owner when the requirements were scoped |
 | The first firmware is built on Zephyr. `obl-core` stays platform agnostic and comes in through its Zephyr module. A firmware on another system, such as PlatformIO or ESP-IDF, can be added later (19 December 2026). | Zephyr supports nRF, STM32 and ESP32; nothing was built yet, so the change costs nothing. The radio drivers stay own code in `drivers/radio/`, because Zephyr's LoRa interface has no sending at an exact time, no receive time stamp and no LR2021 driver. Zephyr 4.5 added GFSK to that interface (corrected 20 December 2026) |
 
 ## Proposed, not yet decided
@@ -28,12 +32,10 @@ Rules that every device needs are in `obl-core/.planning/ARCHITECTURE.md`, secti
   - transfer over Bluetooth from the phone, or over Wi-Fi where the device has it;
   - only with a sufficiently charged battery;
   - the phone fetches the track first;
-  - only signed firmware, with a return to the old version if the new one does not start;
-  - the own bootloader built on MCUboot (Apache 2.0, maintained with Zephyr) rather than written from scratch.
+  - signed images, return to the old version and MCUboot: decided on 20 December 2026, see above.
 - **Own LoRa packets as the track of small trackers:** about 0.5 MB for 5 days at one packet every 30 s. They mark the turns, which 0.1 Hz cuts off: at 8 knots a boat sails about 40 m in 10 s.
 - **Radio modules of a local regatta:** the race officer's phone scans the code on a module and certifies it over Bluetooth as committee or mark; the module then takes commands only from that phone (`obl-core` SPEC-PROPOSALS P23).
-- **Same records over USB and Bluetooth:** a committee node passes the phone the same records that a station passes its Linux computer over USB (`obl-shore` Shore Link format), so the phone app uses the same station libraries.
-- **Long-race mode:** the GNSS receiver itself gives only one fix every 10 s and sleeps in between. The effect on timing and on the LoRa track has to be tested.
+- **Long-race mode (in the first version since 20 December 2026; the design is still open):** the GNSS receiver itself gives only one fix every 10 s and sleeps in between. The effect on timing and on the LoRa track has to be tested. Research of 20 December 2026: it suits only LoRa-only tier 3 devices, because HB needs the continuous time pulse.
 
 ## Seeed Wio Tracker L1
 
