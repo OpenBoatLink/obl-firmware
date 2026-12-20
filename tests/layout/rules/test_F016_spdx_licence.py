@@ -352,7 +352,14 @@ class F016Tests(LayoutCase):
                "no name": "manifest:\n  projects:\n    - url: https://example.org/a\n",
                "inline allow-list": west(["zephyr"]).replace("      url: https://example.org/zephyr\n",
                                                            "      import:\n        name-allowlist: [a, b]\n"),
-               "empty": ""}
+               "empty": "",
+               # valid YAML, but not a shape this reader knows: the items must not be dropped silently
+               "allow-list items flush with their key": west(["zephyr"], ["cmsis_6", "hal_x"]).replace(
+                   "          - ", "        - "),
+               "an allow-list item that is not a name": west(["zephyr"], ["cmsis_6"]).replace(
+                   "- cmsis_6", "- cmsis 6"),
+               "a list item of another key": west(["zephyr"]).replace(
+                   "      revision: 0123abc   # pin\n", "      revision: 0123abc   # pin\n      groups:\n        - a\n")}
         for label, text in bad.items():
             with self.subTest(label):
                 put_source(self.tree, "west.yml", text)

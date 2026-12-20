@@ -701,7 +701,9 @@ def parse_west_names(text):
         elif body == "name-allowlist:":
             in_allow = True
             allow_indent = indent
-        elif body.startswith("name-allowlist:") or re.match(r"-[ \t]+name:", body):
+        elif body.startswith("name-allowlist:") or body.startswith("-"):
+            # a list item that no shape above took (flush with its key, not a name, a list of another
+            # key) is never dropped: dropping it would let a part go without its THIRD_PARTY.md row
             raise LayoutAbort(f"{WEST_YML} is not in the line shapes that the check reads")
     if not projects:
         raise LayoutAbort(f"{WEST_YML} is not in the line shapes that the check reads (no project name found)")
