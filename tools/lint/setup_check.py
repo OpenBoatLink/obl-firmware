@@ -106,7 +106,7 @@ def read_text(root, rel):
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         raise Abort("%s is not valid UTF-8" % rel)
-    if text.startswith("﻿"):
+    if text.startswith("\ufeff"):
         text = text[1:]
     return text.replace("\r\n", "\n").replace("\r", "\n")
 

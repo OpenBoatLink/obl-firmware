@@ -70,6 +70,17 @@ class RealTreeTests(unittest.TestCase):
             found += [str(Path(dirpath, n).relative_to(REPO)) for n in filenames if n == ".gitkeep"]
         self.assertEqual(found, [])
 
+    def test_no_invisible_character_in_the_python_sources(self):
+        # a byte order mark or a zero-width character cannot be seen in a review; write it as an escape
+        invisible = ("\ufeff", "\u200b", "\u200c", "\u200d", "\u2060")
+        found = []
+        for folder in ("tools", "tests"):
+            for path in sorted((REPO / folder).rglob("*.py")):
+                text = path.read_text(encoding="utf-8")
+                if any(ch in text for ch in invisible):
+                    found.append(path.relative_to(REPO).as_posix())
+        self.assertEqual(found, [])
+
     def test_no_empty_folder_in_the_repository(self):
         empty = []
         for dirpath, dirnames, filenames in os.walk(REPO):
