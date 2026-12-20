@@ -60,8 +60,18 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. `obl-core` builds as a Zephyr module inside the firmware, and the empty application builds in CI on every push to `dev` and `main` for `native_sim`, the Wio Tracker L1 and the T-Beam 1W (a first, small board folder); the RAK4631 is named in the same job file and switched on in Phase 2
   4. Every build prints flash and RAM per board and per set of roles, and CI fails when a build is over its budget
   5. Every source file has an SPDX tag, third-party code lies in `third_party/` and is listed in `THIRD_PARTY.md`, code under a copyleft licence is refused, and `ARCHITECTURE.md` gives every folder a one-line purpose with at most 20 files in it
-**Plans**: TBD
-**Research flag**: No research. Two first-build checks: whether `obl-core` builds as a Zephyr module (its Zephyr files were never built), and whether a Kconfig default taken from a devicetree property works as the architecture research sketched. `native_sim` runs on Linux only, so the developer PC needs WSL2 or a container.
+**Plans**: 8 plans in 7 waves
+
+Plans:
+- [ ] 01-01-PLAN.md — Tracer: placeholders removed, `layout.toml`, the layout check with its first rule and test, generated `docs/architecture.md`
+- [ ] 01-02-PLAN.md — In obl-core: a Zephyr CI job on v4.5.1 and the notes of its Zephyr files (wave 1, parallel to 01-01)
+- [ ] 01-03-PLAN.md — `west.yml` with exact pins, the empty application, the board binding, `THIRD_PARTY.md`, a required local ARM build
+- [ ] 01-04-PLAN.md — Minimal T-Beam 1W board folder
+- [ ] 01-05-PLAN.md — Layout rules for folders, includes, roles, boards and heap calls, one test file each
+- [ ] 01-06-PLAN.md — Remaining layout rules, SPDX and licence checks; all 17 rules exist
+- [ ] 01-07-PLAN.md — Size check against `budgets.toml` and the manifest drift check
+- [ ] 01-08-PLAN.md — CI workflow, devcontainer, README setup block and the check that keeps them equal; first-build results in DECISIONS.md
+**Research flag**: Researched on 20 December 2026 (01-RESEARCH.md). Both first-build checks passed on Zephyr 4.4.2: `obl-core` builds as a Zephyr module, and a Kconfig default taken from a devicetree property works; CI repeats them on v4.5.1. `native_sim` runs on Linux only, so the developer PC needs WSL2 or a container.
 
 ### Phase 2: Boards, flash map and own bootloader
 **Goal**: Every first board starts through this project's own signed bootloader, has a written flash map, and a device never ends up without a working image
@@ -199,7 +209,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Structure and checks | 0/TBD | Not started | - |
+| 1. Structure and checks | 0/8 | Planned | - |
 | 2. Boards, flash map and own bootloader | 0/TBD | Not started | - |
 | 3. Time base and GNSS | 0/TBD | Not started | - |
 | 4. Radio drivers and timing bench | 0/TBD | Not started | - |
