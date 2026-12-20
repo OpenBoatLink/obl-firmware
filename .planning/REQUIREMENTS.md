@@ -15,7 +15,7 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 - [ ] **STR-04**: Every build reports flash and RAM per board and per set of roles, and CI fails when a build exceeds its budget
 - [ ] **STR-05**: Every board and `native_sim` builds in CI on every push to `dev` and `main`
 - [ ] **STR-06**: Every source file carries an SPDX licence tag; third-party code lies in `third_party/` with its licence and is listed in `THIRD_PARTY.md`; code under a copyleft licence is refused
-- [ ] **STR-07**: `obl-core` builds as a Zephyr module inside the firmware
+- [x] **STR-07**: `obl-core` builds as a Zephyr module inside the firmware
   - This also closes the open point of `obl-core` STR-03 (its Zephyr module was never built).
 - [ ] **STR-08**: The firmware moves to Zephyr 4.6 LTS after its first bug-fix release (4.6 is planned for April 2027)
 
@@ -232,7 +232,7 @@ Created with the roadmap on 20 December 2026. Hardware measurement requirements 
 | STR-04 | Phase 1 | Pending |
 | STR-05 | Phase 1 | Pending |
 | STR-06 | Phase 1 | Pending |
-| STR-07 | Phase 1 | Pending |
+| STR-07 | Phase 1 | Complete |
 | STR-08 | Phase 11 | Pending |
 | BRD-01 | Phase 2 | Pending |
 | BRD-02 | Phase 2 | Pending |
@@ -331,6 +331,7 @@ Created with the roadmap on 20 December 2026. Hardware measurement requirements 
 | TEST-03 | Phase 4 | Pending |
 
 **Coverage:**
+
 - v1 requirements: 103 total
 - Mapped to phases: 103
 - Unmapped: 0

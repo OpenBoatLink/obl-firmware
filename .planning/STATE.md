@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 01
 current_phase_name: Structure and checks
 status: executing
-stopped_at: Completed 01-01-PLAN.md
-last_updated: "2026-12-20T10:08:33.300Z"
+stopped_at: Completed 01-02-PLAN.md
+last_updated: "2026-12-20T10:11:20.357Z"
 last_activity: 2026-12-20
 last_activity_desc: Phase 01 execution started
-state_head: 822bd2a34ddefb03883b4801e714645186932e95
+state_head: 7c949f70eba3ca72a8930ce20afed16c54943d7b
 progress:
   total_phases: 11
   completed_phases: 0
   total_plans: 8
-  completed_plans: 1
+  completed_plans: 2
 ---
 
 # Project State
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-20)
 ## Current Position
 
 Phase: 01 (Structure and checks) — EXECUTING
-Plan: 2 of 8
+Plan: 3 of 8
 Status: Ready to execute
 Last activity: 2026-12-20 — Phase 01 execution started
 
@@ -54,6 +54,7 @@ Progress: [░░░░░░░░░░] 0%
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 01 P01 | 25 min | 3 tasks | 12 files |
+| Phase 01 P02 | 10 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -69,6 +70,7 @@ Recent decisions affecting current work:
 - [Phase 1 context, 20 Dec 2026]: based on specification v0.7.1, exact `obl-core` commit pinned; Phase 1 builds `native_sim`, the Wio Tracker L1 and a small T-Beam 1W board; the RAK4631 is built only, from Phase 2; the update copy lies in external flash on the Wio (image under about 640 KB); folders grow per phase; firmware version 0.1.0; container with the CI image for `native_sim`
 - [Init, 20 Dec 2026]: MCUboot is the bootloader on every device; a station can also be updated by cable; the first version includes long-race mode, crew actions, radio test mode and slipway read-out
 - [Phase 01]: layout.toml keys fixed (schema_version, [scan] skip_names and skip_prefixes, [[folder]] path and purpose); a rule is appended to RULES in the same commit as its test file
+- [Phase 01]: obl-core CI job zephyr pins the Zephyr CI image by tag and digest and compares the fetched Zephyr commit with the pinned one; obl-core pin for plan 03 is 51095200887d310c56d6e58769d275778e7c513e (local, not pushed)
 
 ### Pending Todos
 
@@ -93,6 +95,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-20T10:08:33.284Z
-Stopped at: Completed 01-01-PLAN.md
+Last session: 2026-12-20T10:11:20.341Z
+Stopped at: Completed 01-02-PLAN.md
 Resume file: None
