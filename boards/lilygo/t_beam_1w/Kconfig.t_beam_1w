@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config BOARD_T_BEAM_1W
+	select SOC_ESP32S3
+	select SOC_ESP32S3_PROCPU if BOARD_T_BEAM_1W_ESP32S3_PROCPU

@@ -98,6 +98,7 @@ hand. Change a purpose in `layout.toml` and run `python tools/lint/gen_architect
 | `app` | The thin application: one image per board, no logic of its own. |
 | `app/boards` | One overlay per board target: what OBL does with that board. |
 | `app/src` | Source of the application. |
+| `boards/lilygo/t_beam_1w` | The T-Beam 1W board, ESP32-S3, minimal in Phase 1: chip, flash, console, one LED and the obl_board node. |
 | `docs` | Hand-written architecture text with the generated folder table. |
 | `dts/bindings` | OBL devicetree bindings and the vendor prefix list. |
 | `dts/bindings/board` | Binding of the obl_board node, the role list of a board. |

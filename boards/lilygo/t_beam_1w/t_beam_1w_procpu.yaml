@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+
+identifier: t_beam_1w/esp32s3/procpu
+name: T-Beam 1W PROCPU
+type: mcu
+arch: xtensa
+toolchain:
+  - zephyr
+supported:
+  - gpio
+  - uart
+vendor: lilygo

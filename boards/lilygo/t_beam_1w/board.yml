@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+
+board:
+  name: t_beam_1w
+  full_name: T-Beam 1W
+  vendor: lilygo
+  socs:
+  - name: esp32s3

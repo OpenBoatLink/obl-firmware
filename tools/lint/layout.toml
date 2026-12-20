@@ -57,3 +57,7 @@ purpose = "OBL devicetree bindings and the vendor prefix list."
 [[folder]]
 path = "dts/bindings/board"
 purpose = "Binding of the obl_board node, the role list of a board."
+
+[[folder]]
+path = "boards/lilygo/t_beam_1w"
+purpose = "The T-Beam 1W board, ESP32-S3, minimal in Phase 1: chip, flash, console, one LED and the obl_board node."
