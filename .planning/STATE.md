@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 01
 current_phase_name: Structure and checks
 status: executing
-stopped_at: Completed 01-05-PLAN.md
-last_updated: "2026-12-20T10:48:05.388Z"
+stopped_at: Completed 01-06-PLAN.md
+last_updated: "2026-12-20T11:31:27.695Z"
 last_activity: 2026-12-20
 last_activity_desc: Phase 01 execution started
-state_head: 5b1dc14f2bb9045e579b2491751574d0938fbc6e
+state_head: 7e2a5ba42521e6f8f548dd99ded8c18b09250144
 progress:
   total_phases: 11
   completed_phases: 0
   total_plans: 8
-  completed_plans: 5
+  completed_plans: 6
 ---
 
 # Project State
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-20)
 ## Current Position
 
 Phase: 01 (Structure and checks) — EXECUTING
-Plan: 6 of 8
+Plan: 7 of 8
 Status: Ready to execute
 Last activity: 2026-12-20 — Phase 01 execution started
 
@@ -58,6 +58,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P03 | 15 min | 3 tasks | 14 files |
 | Phase 01 P04 | 12 min | 2 tasks | 9 files |
 | Phase 01 P05 | 16 min | 3 tasks | 13 files |
+| Phase 01 P06 | 40 min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -79,6 +80,8 @@ Recent decisions affecting current work:
 - [Phase 01]: T-Beam 1W board: board.cmake includes boards/common/esp32.board.cmake (the espressif/common path of the research is absent in v4.5.1); vendor stock 16 MB partition file included as build plumbing only, BRD-04 replaces it; LED polarity from the maker example (plan 04)
 - [Phase 01]: F006 leaves plain components to F005 and F001 leaves the role-to-driver pair to F007, so each violation is one line (plan 05)
 - [Phase 01]: Component table loaded strictly (unknown key, path '.', shared path, bad header name exit 2); F006 allows the app component to include obl-core headers, with its reason in layout.toml, until Phase 5 (plan 05)
+- [Phase 01]: layout.toml [licences] allow-list is exactly Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause and ISC with a written reason; widening it needs a written reason in that file (plan 06) — STR-06, research assumption A14
+- [Phase 01]: F010, F011 and F013 are written now and vacuous on the real tree; proven by fixture trees. F010 asks a driver or a binding only for obl-prefixed compatibles; F013 counts _defconfig files as uses (plan 06) — STR-02 names all 17 rules
 
 ### Pending Todos
 
@@ -103,6 +106,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-20T10:48:05.375Z
-Stopped at: Completed 01-05-PLAN.md
+Last session: 2026-12-20T11:31:27.656Z
+Stopped at: Completed 01-06-PLAN.md
 Resume file: None

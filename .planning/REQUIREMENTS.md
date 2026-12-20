@@ -9,12 +9,12 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 
 ### Structure
 
-- [ ] **STR-01**: A developer finds every part of the firmware in one folder by kind (drivers, plain C libraries, services, roles, boards); each folder has a one-line purpose in `ARCHITECTURE.md` and holds at most 20 files
-- [ ] **STR-02**: A commit that breaks the layout rules is rejected by an automatic check on the PC and in CI: include direction between folders, a board name or board `#ifdef` in shared code, an `#ifdef` on a role, a role that touches a driver, a heap call
+- [x] **STR-01**: A developer finds every part of the firmware in one folder by kind (drivers, plain C libraries, services, roles, boards); each folder has a one-line purpose in `ARCHITECTURE.md` and holds at most 20 files
+- [x] **STR-02**: A commit that breaks the layout rules is rejected by an automatic check on the PC and in CI: include direction between folders, a board name or board `#ifdef` in shared code, an `#ifdef` on a role, a role that touches a driver, a heap call
 - [ ] **STR-03**: A developer sets up the workspace with one `west` command; Zephyr v4.5.1 and `obl-core` are pinned to exact versions in `west.yml`, and CI fails when the manifest drifts
 - [ ] **STR-04**: Every build reports flash and RAM per board and per set of roles, and CI fails when a build exceeds its budget
 - [ ] **STR-05**: Every board and `native_sim` builds in CI on every push to `dev` and `main`
-- [ ] **STR-06**: Every source file carries an SPDX licence tag; third-party code lies in `third_party/` with its licence and is listed in `THIRD_PARTY.md`; code under a copyleft licence is refused
+- [x] **STR-06**: Every source file carries an SPDX licence tag; third-party code lies in `third_party/` with its licence and is listed in `THIRD_PARTY.md`; code under a copyleft licence is refused
 - [x] **STR-07**: `obl-core` builds as a Zephyr module inside the firmware
   - This also closes the open point of `obl-core` STR-03 (its Zephyr module was never built).
 - [ ] **STR-08**: The firmware moves to Zephyr 4.6 LTS after its first bug-fix release (4.6 is planned for April 2027)
@@ -226,12 +226,12 @@ Created with the roadmap on 20 December 2026. Hardware measurement requirements 
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| STR-01 | Phase 1 | Pending |
-| STR-02 | Phase 1 | Pending |
+| STR-01 | Phase 1 | Complete |
+| STR-02 | Phase 1 | Complete |
 | STR-03 | Phase 1 | Pending |
 | STR-04 | Phase 1 | Pending |
 | STR-05 | Phase 1 | Pending |
-| STR-06 | Phase 1 | Pending |
+| STR-06 | Phase 1 | Complete |
 | STR-07 | Phase 1 | Complete |
 | STR-08 | Phase 11 | Pending |
 | BRD-01 | Phase 2 | Pending |
