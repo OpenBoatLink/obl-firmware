@@ -47,7 +47,11 @@ PURPOSE_MAX = 160
 RULES = [
     ("F000", "The check cannot run: layout.toml is missing, unreadable, invalid, lists no folder or no component, "
              "or a source file cannot be read (exit 2)."),
+    ("F001", "Include direction follows the level table: a component includes only its own public header and "
+             "those of the components it lists; every public header has one owner."),
     ("F005", "lib/ and third_party/ include no Zephyr and no obl-core header."),
+    ("F006", "obl-core headers only in engine, ports, caps and roles (and in a component whose row allows it, with a reason)."),
+    ("F007", "Roles include no driver interface and no Zephyr driver header."),
     ("F008", "A quoted include stays in its folder; private headers are not named from outside."),
     ("F009", "Every folder that holds files is listed in layout.toml with a one-line purpose, "
              "and every listed folder exists and holds a file."),
@@ -679,8 +683,54 @@ class Layout:
         for line, form, _operand in scan.includes:
             if form == "other":
                 self.add("F001", rel, "include target is not a literal path", line)
+        self.rule_F001(rel, comp, scan)
         self.rule_F005(rel, comp, scan)
+        self.rule_F006(rel, comp, scan)
+        self.rule_F007(rel, comp, scan)
         self.rule_F008(rel, comp, scan)
+
+    def public_target(self, operand):
+        """For an angle include operand below the public prefix: (True, component or None);
+        (False, None) for any other operand."""
+        prefix = self.rules["public_prefix"]
+        if not operand.startswith(prefix):
+            return False, None
+        return True, self.table.by_header.get(operand[len(prefix):])
+
+    def rule_F001(self, rel, comp, scan):
+        if comp is None:
+            return
+        for line, form, operand in scan.includes:
+            if form != "angle":
+                continue
+            public, target = self.public_target(operand)
+            if not public:
+                continue
+            if target is None:
+                self.add("F001", rel, f"public header {operand} is not claimed by any component", line)
+            elif target is comp or "*" in comp.may_include or target.name in comp.may_include:
+                continue
+            elif comp.kind == "role" and target.kind == "driver":
+                continue  # F007 reports a role that includes a driver interface
+            else:
+                self.add("F001", rel, f"{comp.name} must not include {target.name} ({operand})", line)
+
+    def rule_F006(self, rel, comp, scan):
+        if comp is None or comp.kind == "plain" or comp.allow_obl_core:
+            return  # plain C is F005's: it forbids obl-core headers without any allowance
+        for line, form, operand in scan.includes:
+            if form == "angle" and _starts(operand, self.rules["obl_core_prefixes"]):
+                self.add("F006", rel, f"{operand} is an obl-core header; component {comp.name} may not include it", line)
+
+    def rule_F007(self, rel, comp, scan):
+        if comp is None or comp.kind != "role":
+            return
+        for line, form, operand in scan.includes:
+            if form != "angle":
+                continue
+            _public, target = self.public_target(operand)
+            if _starts(operand, self.rules["zephyr_driver_prefixes"]) or (target is not None and target.kind == "driver"):
+                self.add("F007", rel, f"role includes driver interface {operand}", line)
 
     def rule_F005(self, rel, comp, scan):
         if comp is None or comp.kind != "plain":
