@@ -3,17 +3,17 @@ gsd_state_version: 1.0
 milestone: v1.0
 current_phase: 01
 current_phase_name: Structure and checks
-status: executing
-stopped_at: Completed 01-07-PLAN.md
-last_updated: "2026-12-20T11:46:24.675Z"
+status: verifying
+stopped_at: Completed 01-08-PLAN.md
+last_updated: "2026-12-20T12:06:50.009Z"
 last_activity: 2026-12-20
 last_activity_desc: Phase 01 execution started
-state_head: 9bb27883ada6c6c18f48f35eeb7bff2f43c2b325
+state_head: dda3a7a31dbdf60e1d0d25170cccf5e9833beee6
 progress:
   total_phases: 11
   completed_phases: 0
   total_plans: 8
-  completed_plans: 7
+  completed_plans: 8
 ---
 
 # Project State
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-20)
 
 Phase: 01 (Structure and checks) — EXECUTING
 Plan: 8 of 8
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-20 — Phase 01 execution started
 
 Progress: [░░░░░░░░░░] 0%
@@ -60,6 +60,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P05 | 16 min | 3 tasks | 13 files |
 | Phase 01 P06 | 40 min | 3 tasks | 14 files |
 | Phase 01 P07 | 22 min | 2 tasks | 7 files |
+| Phase 01 P08 | 20 min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -85,6 +86,7 @@ Recent decisions affecting current work:
 - [Phase 01]: F010, F011 and F013 are written now and vacuous on the real tree; proven by fixture trees. F010 asks a driver or a binding only for obl-prefixed compatibles; F013 counts _defconfig files as uses (plan 06) — STR-02 names all 17 rules
 - [Phase 01]: Phase 1 limits: Wio flash 655360 B (D-10); Wio RAM, T-Beam flash and T-Beam RAM provisional, replaced after the first CI run by measured size rounded up to the next KiB plus 25 percent (plan 07) — Hand-written limits each carry a reason; measure.py exits 2 on a limit of 0 or without reason; from Phase 2 limits come from the flash map
 - [Phase 01]: manifest_check.py layer A reads west.yml with a strict line grammar, layer B (--workspace) compares fetched HEADs and the Zephyr VERSION with the pins; plan 08 runs both in CI (plan 07) — STR-03: CI fails when the manifest drifts
+- [Phase 01]: ci.yml names no shell and pipes nothing in a deciding step; setup_check.py (S000 to S012) keeps README, CI and dev container equal and also requires native_sim/native/64, the job checks and first-party actions (plan 08) — STR-03, STR-04, STR-05: the workflow is written and checked as text and YAML only; the first CI run after the user pushes obl-core and obl-firmware proves the builds
 
 ### Pending Todos
 
@@ -98,6 +100,7 @@ None yet.
 - Features of Phases 5 to 10 wait for `obl-core` (Phases 2, 4, 5, 7, 8) and `obl-shore` (Phase 3, Shore Link in C); they run against stubs until then
 - The time unit contract (CORE-03) is settled with `obl-core` Phase 4 (air timing and time base), before this repository's Phase 5 is planned
 - Research flags: Phases 2, 3, 4 and 7 need research and a hardware spike before planning; Phase 6 needs a short design spike
+- First CI run (after obl-core dev and obl-firmware are pushed) must prove: module without CMake/Kconfig on v4.5.1, T-Beam build and blobs, ESP32-S3 region names, overlay names, container digest, pinned actions, native_sim version line (plan 01-08 summary)
 
 ## Deferred Items
 
@@ -109,6 +112,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-20T11:46:24.638Z
-Stopped at: Completed 01-07-PLAN.md
+Last session: 2026-12-20T12:06:49.971Z
+Stopped at: Completed 01-08-PLAN.md
 Resume file: None
