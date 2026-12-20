@@ -84,8 +84,14 @@ purpose = "The container description with the same image as CI."
 [rules]
 # Header prefixes (angle includes). obl-core headers start with obl/; the
 # Zephyr and hardware-library headers start with one of the Zephyr prefixes.
+# The list holds the headers of Zephyr (zephyr/, hal/), of the two chip
+# families of the first boards (nrf*: Nordic nrfx and the SoC headers such as
+# nrf52840.h; esp_*, soc/, driver/: the Espressif HAL), of CMSIS (cmsis_*),
+# and the two headers that the Zephyr build generates or takes from the SoC
+# folder (autoconf.h, soc.h). A header of the C standard library never
+# starts with one of them.
 obl_core_prefixes = ["obl/"]
-zephyr_prefixes = ["zephyr/", "nrfx", "hal/"]
+zephyr_prefixes = ["zephyr/", "hal/", "nrf", "esp_", "soc/", "soc.h", "autoconf.h", "cmsis_", "driver/"]
 # Zephyr driver headers, which roles must not include (F007).
 zephyr_driver_prefixes = ["zephyr/drivers/"]
 # Public headers of the components live here and are included as <oblfw/x.h>.

@@ -89,7 +89,7 @@ FOLDER_KEYS = frozenset(["path", "purpose"])
 # Keys of [rules] with the values that apply when the table does not set them.
 RULE_DEFAULTS = {
     "obl_core_prefixes": ["obl/"],
-    "zephyr_prefixes": ["zephyr/", "nrfx", "hal/"],
+    "zephyr_prefixes": ["zephyr/", "hal/", "nrf", "esp_", "soc/", "soc.h", "autoconf.h", "cmsis_", "driver/"],
     "zephyr_driver_prefixes": ["zephyr/drivers/"],
     "public_dir": "include/oblfw",
     "public_prefix": "oblfw/",

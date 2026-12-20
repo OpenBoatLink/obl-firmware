@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """F005: plain C (lib and third_party) includes no Zephyr header and no obl-core header."""
 
+import tomllib
 import unittest
 
-from _fixtures import LayoutCase, component, put_c
+from _fixtures import REPO, LayoutCase, component, load_layout_module, put_c
 
 
 class F005Tests(LayoutCase):
@@ -24,6 +25,26 @@ class F005Tests(LayoutCase):
             with self.subTest(operand):
                 put_c(self.tree, "lib/frame/frame.c", "#include <%s>\n" % operand)
                 self.expect_at("F005", "lib/frame/frame.c", 2)
+
+    def test_F005_the_headers_of_the_chip_vendors_and_of_the_generated_configuration_count(self):
+        # hal_espressif (esp_*, soc/, driver/), hal_nordic (nrf*), CMSIS, and the headers that Zephyr generates
+        # or takes from the SoC folder (autoconf.h, soc.h)
+        for operand in ("esp_rom_sys.h", "soc/soc.h", "nrf52840.h", "nrf_gpio.h", "soc.h", "autoconf.h",
+                        "cmsis_core.h", "driver/gpio.h"):
+            with self.subTest(operand):
+                put_c(self.tree, "lib/frame/frame.c", "#include <%s>\n" % operand)
+                line = self.expect_at("F005", "lib/frame/frame.c", 2)
+                self.assertIn("plain C code includes %s" % operand, line)
+
+    def test_F005_near_misses_of_the_vendor_prefixes_and_the_c_library_stay_clean(self):
+        put_c(self.tree, "lib/frame/frame.c",
+              "#include <stdint.h>\n#include <string.h>\n#include <stdlib.h>\n#include <socket.h>\n"
+              "#include <drivers.h>\n#include <esp.h>\n#include <autoconfig.h>\n#include <cmsis.h>\n")
+        self.expect_clean()
+
+    def test_F005_the_real_prefix_list_and_the_default_are_the_same(self):
+        data = tomllib.loads((REPO / "tools" / "lint" / "layout.toml").read_text(encoding="utf-8"))
+        self.assertEqual(data["rules"]["zephyr_prefixes"], load_layout_module().RULE_DEFAULTS["zephyr_prefixes"])
 
     def test_F005_header_of_a_plain_component_is_checked_too(self):
         put_c(self.tree, "include/oblfw/frame.h", "#include <zephyr/kernel.h>\n")
