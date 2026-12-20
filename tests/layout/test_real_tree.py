@@ -10,21 +10,41 @@ import os
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
 from _fixtures import (GEN_PY, GOOD_FOLDERS, LAYOUT_PY, REPO, LayoutCase, build_good_tree, load_layout_module,
                        main_that_hits_a_limit, put, render_layout_toml, run_layout)
 
-SNAPSHOT_SKIP = (".git", ".planning", "__pycache__")
 _SNAPSHOT = {}
+
+
+def skip_rules():
+    """The folder names and name prefixes that layout.toml skips ([scan]): the build and test output
+    folders, which a developer may create inside the repository."""
+    scan = tomllib.loads((REPO / "tools" / "lint" / "layout.toml").read_text(encoding="utf-8"))["scan"]
+    return tuple(scan["skip_names"]), tuple(scan["skip_prefixes"])
+
+
+def walk(root):
+    """os.walk below root without the folders that layout.toml skips."""
+    names, prefixes = skip_rules()
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in names and not d.startswith(prefixes)]
+        yield dirpath, dirnames, filenames
+
+
+def empty_folders(root):
+    """Relative paths of the folders below root that hold neither a folder nor a file."""
+    return [str(Path(dirpath).relative_to(root)) for dirpath, dirnames, filenames in walk(root)
+            if not dirnames and not filenames]
 
 
 def snapshot():
     """Relative path, size and mtime in nanoseconds of every file outside the skipped folders."""
     state = {}
-    for dirpath, dirnames, filenames in os.walk(REPO):
-        dirnames[:] = [d for d in dirnames if d not in SNAPSHOT_SKIP]
+    for dirpath, _dirnames, filenames in walk(REPO):
         for name in filenames:
             path = Path(dirpath) / name
             st = path.stat()
@@ -65,8 +85,7 @@ class RealTreeTests(unittest.TestCase):
 
     def test_no_placeholder_file_in_the_repository(self):
         found = []
-        for dirpath, dirnames, filenames in os.walk(REPO):
-            dirnames[:] = [d for d in dirnames if d not in SNAPSHOT_SKIP]
+        for dirpath, _dirnames, filenames in walk(REPO):
             found += [str(Path(dirpath, n).relative_to(REPO)) for n in filenames if n == ".gitkeep"]
         self.assertEqual(found, [])
 
@@ -82,12 +101,22 @@ class RealTreeTests(unittest.TestCase):
         self.assertEqual(found, [])
 
     def test_no_empty_folder_in_the_repository(self):
-        empty = []
-        for dirpath, dirnames, filenames in os.walk(REPO):
-            dirnames[:] = [d for d in dirnames if d not in SNAPSHOT_SKIP]
-            if not dirnames and not filenames:
-                empty.append(str(Path(dirpath).relative_to(REPO)))
-        self.assertEqual(empty, [])
+        self.assertEqual(empty_folders(REPO), [])
+
+    def test_the_folders_that_layout_toml_skips_are_skipped_here_too(self):
+        """A developer may build inside the repository folder: the empty folders of a build or a test
+        run (build, build-*, twister-out*) are neither an empty folder nor part of the snapshot."""
+        names, prefixes = skip_rules()
+        self.assertTrue(names and prefixes)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "kept").mkdir()
+            (root / "kept" / "file.txt").write_text("x", encoding="utf-8")
+            (root / "hole").mkdir()
+            for name in list(names) + [p + "1" for p in prefixes]:
+                (root / name / "inner" / "deeper").mkdir(parents=True)
+            self.assertEqual(empty_folders(root), ["hole"])
+
 
 
 class CannotRunTests(LayoutCase):
