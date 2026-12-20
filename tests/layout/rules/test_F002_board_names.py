@@ -3,7 +3,7 @@
 
 import unittest
 
-from _fixtures import LayoutCase, put, put_c, put_overlay
+from _fixtures import LayoutCase, put, put_c, put_overlay, put_source
 
 TARGET = "subsys/svc_b/svc_b.c"
 
@@ -48,7 +48,7 @@ class F002Tests(LayoutCase):
 
     def test_F002_name_derived_from_a_board_folder(self):
         self.board_names = []
-        put(self.tree, "boards/acme/zeta_board_9/board.yml", "board: {}\n")
+        put_source(self.tree, "boards/acme/zeta_board_9/board.yml", "board: {}\n")
         self.add_folder("boards/acme/zeta_board_9")
         self.write_table()
         self.expect_clean()

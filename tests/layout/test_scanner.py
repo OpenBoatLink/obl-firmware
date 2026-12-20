@@ -12,7 +12,7 @@ import sys
 import unittest
 
 from _fixtures import (GOOD_COMPONENTS, LAYOUT_PY, LayoutCase, component, load_layout_module, put,
-                       put_c)
+                       put_c, put_source)
 
 layout = load_layout_module()
 
@@ -168,12 +168,13 @@ class ReaderTests(LayoutCase):
 
     def test_F000_second_bom_is_not_removed(self):
         # one BOM is removed; a second one is U+FEFF in the text, which is valid UTF-8 and stays text
-        self.write_bytes("lib/frame/frame.c", b"\xef\xbb\xbf\xef\xbb\xbfint x;\n")
+        self.write_bytes("lib/frame/frame.c", b"\xef\xbb\xbf\xef\xbb\xbf/* SPDX-License-Identifier: Apache-2.0 */\nint x;\n")
         self.expect_clean()
 
-    def test_empty_source_file_is_clean(self):
+    def test_empty_source_file_has_only_the_missing_tag_finding(self):
+        # the scanner reads an empty file without trouble; only F016 objects, because it has no tag
         self.write_bytes("lib/frame/frame.c", b"")
-        self.expect_clean()
+        self.expect_only("F016", "lib/frame/frame.c")
 
 
 class ComponentTableTests(LayoutCase):
@@ -256,7 +257,7 @@ class ComponentTableTests(LayoutCase):
 
     def test_files_of_other_types_are_not_scanned(self):
         put(self.tree, "subsys/bus/notes.txt", "#include <obl/base.h>\n")
-        put(self.tree, "subsys/bus/script.py", "x = 1\n")
+        put_source(self.tree, "subsys/bus/script.py", "x = 1\n")
         self.expect_clean()
 
 

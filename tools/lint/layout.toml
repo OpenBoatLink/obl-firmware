@@ -126,6 +126,36 @@ source_extensions = [".c", ".h", ".py", ".cmake", ".dts", ".dtsi", ".overlay"]
 c_extensions = [".c", ".h", ".cc", ".cpp", ".hpp", ".S"]
 no_c_roots = ["boards", "dts"]
 
+[licences]
+# F016: licences and SPDX tags (STR-06).
+# Own files carry exactly this tag in their first tag_lines lines.
+own = "Apache-2.0"
+# Reason for this list: third-party code may enter the repository only under a permissive
+# licence that grants use, change and redistribution without a duty to publish our own
+# code. These five are the ones the parts of ARCHITECTURE section 10 use (research
+# assumption A14). Widening the list needs a written reason here, in the commit that
+# adds the part, and never a silent edit.
+allow = ["Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC"]
+# These identifiers are copyleft: code under them is never copied in. A tag that matches
+# one of them (whole identifier, any letter case) is refused with a copyleft message.
+# In an "A OR B" expression an allowed alternative is enough; in "A AND B" every part must pass.
+deny = ["GPL-*", "AGPL-*", "LGPL-*", "MPL-*", "EUPL-*", "SSPL-*", "CC-BY-SA-*", "OSL-*", "CDDL-*", "EPL-*"]
+tag_lines = 5
+# File types that can carry a comment line, and so the tag.
+tagged_extensions = [".c", ".h", ".py", ".cmake", ".dts", ".dtsi", ".overlay", ".yaml", ".yml", ".toml", ".conf"]
+tagged_names = ["CMakeLists.txt", "vendor-prefixes.txt"]
+tagged_globs = ["Kconfig*", "*_defconfig"]
+# Exempt: LICENSE is the licence text itself; VERSION is a plain value file read by the
+# build, which takes no comment line; the two git settings files are not source; Markdown
+# and JSON are text and data (JSON has no comment form), so neither can carry the tag.
+exempt_names = ["LICENSE", "VERSION", ".gitignore", ".gitattributes"]
+exempt_extensions = [".md", ".json"]
+# Third-party code is kept unchanged below third_party_dir and keeps its own tag; every
+# such folder, every west project and every name of its allow-list has a row in
+# third_party_list (first column the part name in backticks, third column the licence).
+third_party_dir = "third_party"
+third_party_list = "THIRD_PARTY.md"
+
 # -------------------------------------------------------------- components
 # One row per component: name (lower case), path (a folder that exists), level
 # (0 to 7, ARCHITECTURE section 3), kind (plain, driver, bus, service, glue, role

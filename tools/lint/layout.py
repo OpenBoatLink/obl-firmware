@@ -26,6 +26,7 @@ Python standard library only (Python 3.11 or newer for tomllib).
 """
 
 import argparse
+import fnmatch
 import os
 import posixpath
 import re
@@ -61,6 +62,8 @@ RULES = [
     ("F012", "No heap call (malloc, calloc, realloc, free, k_malloc, k_heap_alloc and their relatives) in our folders."),
     ("F014", "A folder holds at most 20 source files (direct children of the listed source types)."),
     ("F015", "boards/ and dts/ hold no C or C++ code."),
+    ("F016", "Every own source file has the SPDX tag Apache-2.0 in its first 5 lines; files below third_party keep their "
+             "own tag, which must be on the allow-list; a copyleft tag fails; THIRD_PARTY.md has a row for every part."),
     ("F017", "Every board overlay and board devicetree has an obl_board node with compatible obl,board, "
              "and every obl, compatible it uses has a binding file below dts/bindings."),
 ]
@@ -106,6 +109,22 @@ LIMIT_DEFAULTS = {
     "no_c_roots": ["boards", "dts"],
 }
 
+# Keys of [licences] (F016). allow and deny are written, with their reasons, in layout.toml.
+LICENCE_DEFAULTS = {
+    "own": "Apache-2.0",
+    "allow": ["Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC"],
+    "deny": ["GPL-*", "AGPL-*", "LGPL-*", "MPL-*", "EUPL-*", "SSPL-*", "CC-BY-SA-*", "OSL-*", "CDDL-*", "EPL-*"],
+    "tag_lines": 5,
+    "tagged_extensions": [".c", ".h", ".py", ".cmake", ".dts", ".dtsi", ".overlay", ".yaml", ".yml", ".toml", ".conf"],
+    "tagged_names": ["CMakeLists.txt", "vendor-prefixes.txt"],
+    "tagged_globs": ["Kconfig*", "*_defconfig"],
+    "exempt_names": ["LICENSE", "VERSION", ".gitignore", ".gitattributes"],
+    "exempt_extensions": [".md", ".json"],
+    "third_party_dir": "third_party",
+    "third_party_list": "THIRD_PARTY.md",
+}
+WEST_YML = "west.yml"
+
 MIN_BOARD_NAME = 4
 
 # The headers of the C standard library: an angle include of one of these names is never
@@ -130,7 +149,7 @@ class Component:
 class Table:
     """The content of layout.toml after validation."""
 
-    def __init__(self, skip_names, skip_prefixes, folders, components, rules, boards, limits):
+    def __init__(self, skip_names, skip_prefixes, folders, components, rules, boards, limits, licences):
         self.skip_names = skip_names
         self.skip_prefixes = skip_prefixes
         self.folders = folders  # list of (path, purpose), in file order
@@ -138,6 +157,7 @@ class Table:
         self.rules = rules  # [rules] with the defaults filled in
         self.boards = boards  # [boards] with the defaults filled in
         self.limits = limits  # [limits] with the defaults filled in
+        self.licences = licences  # [licences] with the defaults filled in
         self.by_name = {c.name: c for c in components}
         self.by_header = {c.public_header: c for c in components if c.public_header}
 
@@ -254,8 +274,24 @@ def load_table(root):
     if not all(safe_rel(p) and p != "." for p in limits["no_c_roots"]):
         raise LayoutAbort(f"{TOML_PATH}: [limits] no_c_roots holds a path that is not a safe relative path")
 
+    licences = _settings(data, "licences", LICENCE_DEFAULTS)
+    if licences["tag_lines"] < 1:
+        raise LayoutAbort(f"{TOML_PATH}: [licences] tag_lines must be a whole number of at least 1")
+    for key in ("own", "third_party_dir", "third_party_list"):
+        if not licences[key].strip():
+            raise LayoutAbort(f"{TOML_PATH}: [licences] {key} must not be empty")
+    for key in ("allow", "deny"):
+        if not licences[key] or not all(licences[key]):
+            raise LayoutAbort(f"{TOML_PATH}: [licences] {key} must list non-empty strings")
+    for key in ("third_party_dir", "third_party_list"):
+        if not safe_rel(licences[key]) or licences[key] == ".":
+            raise LayoutAbort(f"{TOML_PATH}: [licences] {key} is not a safe relative path")
+    for key in ("tagged_extensions", "exempt_extensions"):
+        if not all(len(e) > 1 and e.startswith(".") and "/" not in e for e in licences[key]):
+            raise LayoutAbort(f"{TOML_PATH}: [licences] {key} must list extensions that start with a dot")
+
     components = _load_components(data)
-    return Table(skip_names, skip_prefixes, folders, components, rules, boards, limits)
+    return Table(skip_names, skip_prefixes, folders, components, rules, boards, limits, licences)
 
 
 def _settings(data, key, defaults):
@@ -430,6 +466,170 @@ def board_files(root, table):
             elif ext == ".dts" and any(_inside(rel, d) for d in table.boards["dts_roots"]):
                 found.add(rel)
     return sorted(found)
+
+
+# ------------------------------------------------------------------ licences
+
+_LICENCE_TOKEN_RE = re.compile(r"[ \t]*(?:(?P<paren>[()])|(?P<word>[A-Za-z0-9.+-]+))")
+_OPERATORS = ("AND", "OR", "WITH")
+
+
+def parse_licence(text):
+    """Parse an SPDX licence expression into a tree, or return None when it has a syntax error.
+
+    A leaf is ("id", name); the nodes are ("and", [children]) and ("or", [children]). The exception
+    after WITH is dropped, so "Apache-2.0 WITH LLVM-exception" is the leaf Apache-2.0. WITH binds
+    tightest, then AND, then OR; operators are upper case; brackets group.
+    """
+    tokens = []
+    pos = 0
+    text = text.strip()
+    while pos < len(text):
+        m = _LICENCE_TOKEN_RE.match(text, pos)
+        if m is None:
+            return None
+        tokens.append(m.group("paren") or m.group("word"))
+        pos = m.end()
+        while pos < len(text) and text[pos] in " \t":
+            pos += 1
+    if not tokens:
+        return None
+    state = {"i": 0}
+
+    def peek():
+        return tokens[state["i"]] if state["i"] < len(tokens) else None
+
+    def take():
+        token = peek()
+        state["i"] += 1
+        return token
+
+    def is_name(token):
+        return token is not None and token not in _OPERATORS and token not in "()"
+
+    def factor():
+        token = take()
+        if token == "(":
+            node = expression()
+            if node is None or take() != ")":
+                return None
+            return node
+        if not is_name(token):
+            return None
+        if peek() == "WITH":
+            take()
+            if not is_name(take()):
+                return None
+        return ("id", token)
+
+    def chain(operator, operand, label):
+        first = operand()
+        if first is None:
+            return None
+        parts = [first]
+        while peek() == operator:
+            take()
+            nxt = operand()
+            if nxt is None:
+                return None
+            parts.append(nxt)
+        return parts[0] if len(parts) == 1 else (label, parts)
+
+    def term():
+        return chain("AND", factor, "and")
+
+    def expression():
+        return chain("OR", term, "or")
+
+    tree = expression()
+    if tree is None or state["i"] != len(tokens):
+        return None
+    return tree
+
+
+def evaluate_licence(tree, accepted):
+    """Return (ok, failing identifier or None). OR is true when any alternative is, AND when all are."""
+    kind = tree[0]
+    if kind == "id":
+        return (True, None) if accepted(tree[1]) else (False, tree[1])
+    results = [evaluate_licence(child, accepted) for child in tree[1]]
+    if kind == "and":
+        for ok, failing in results:
+            if not ok:
+                return False, failing
+        return True, None
+    if any(ok for ok, _failing in results):
+        return True, None
+    return False, results[0][1]
+
+
+_YAML_COMMENT_RE = re.compile(r"(^|[ \t])#.*$")
+_WEST_NAME = r"(['\"]?)([A-Za-z0-9_.-]+)\1"
+
+
+def parse_west_names(text):
+    """The project names and the name-allowlist entries of a west manifest, read by line shape.
+
+    Shapes: a line "projects:", a project as "- name: <name>", and below a project the line
+    "name-allowlist:" followed by one "- <name>" line per entry. A manifest in another shape raises
+    LayoutAbort, so a part can never be skipped silently.
+    """
+    projects = []
+    allow = []
+    in_projects = False
+    projects_indent = 0
+    in_allow = False
+    allow_indent = 0
+    for raw in text.split("\n"):
+        line = _YAML_COMMENT_RE.sub("", raw).rstrip()
+        body = line.strip()
+        if not body:
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        if in_allow:
+            item = re.match(r"-[ \t]+" + _WEST_NAME + r"$", body)
+            if indent > allow_indent and item:
+                allow.append(item.group(2))
+                continue
+            in_allow = False
+        if body == "projects:":
+            in_projects = True
+            projects_indent = indent
+            continue
+        if in_projects and indent <= projects_indent:
+            in_projects = False
+        if not in_projects:
+            continue
+        name = re.match(r"-[ \t]+name:[ \t]*" + _WEST_NAME + r"$", body)
+        if name:
+            projects.append(name.group(2))
+        elif body == "name-allowlist:":
+            in_allow = True
+            allow_indent = indent
+        elif body.startswith("name-allowlist:") or re.match(r"-[ \t]+name:", body):
+            raise LayoutAbort(f"{WEST_YML} is not in the line shapes that the check reads")
+    if not projects:
+        raise LayoutAbort(f"{WEST_YML} is not in the line shapes that the check reads (no project name found)")
+    return projects, allow
+
+
+def required_parts(root, table):
+    """The part names that THIRD_PARTY.md must list, sorted: the west projects, the name-allowlist
+    entries and every folder directly below third_party_dir."""
+    names = set()
+    path = Path(root) / WEST_YML
+    if path.is_file():
+        projects, allow = parse_west_names(read_source(path, WEST_YML))
+        names.update(projects)
+        names.update(allow)
+    third = Path(root) / table.licences["third_party_dir"]
+    if third.is_dir():
+        try:
+            entries = sorted(e.name for e in os.scandir(third) if e.is_dir() and not e.is_symlink())
+        except OSError:
+            raise LayoutAbort("a folder cannot be read")
+        names.update(n for n in entries if not _skipped(n, table))
+    return sorted(names)
 
 
 # ------------------------------------------------------------------ sources
@@ -738,6 +938,7 @@ class Layout:
             self.check_file(rel, comp, scan)
         self.rule_F014()
         self.rule_F015()
+        self.rule_F016()
         self.rule_F017()
 
     def check_folders(self, existing):
@@ -942,6 +1143,102 @@ class Layout:
             for name in names:
                 if _ext(name) in exts:
                     self.add("F015", _join(folder, name), "C code below boards or dts")
+
+    # ---- F016
+
+    SPDX_RE = re.compile(r"SPDX-License-Identifier:[ \t]*(?P<expr>.*)$")
+
+    def tagged(self, name):
+        lic = self.table.licences
+        if name in lic["exempt_names"] or _ext(name) in {e.lower() for e in lic["exempt_extensions"]}:
+            return False
+        return (_ext(name) in {e.lower() for e in lic["tagged_extensions"]} or name in lic["tagged_names"]
+                or any(fnmatch.fnmatchcase(name, g) for g in lic["tagged_globs"]))
+
+    def read_tag(self, rel):
+        """(line, expression) of the first SPDX tag in the first tag_lines lines of the file, or None."""
+        text = read_source(self.root / rel, rel)
+        for number, line in enumerate(text.split("\n")[:self.table.licences["tag_lines"]], 1):
+            m = self.SPDX_RE.search(line)
+            if m:
+                expr = m.group("expr").strip()
+                if expr.endswith("*/"):
+                    expr = expr[:-2]
+                return number, " ".join(expr.split())
+        return None
+
+    def rule_F016(self):
+        lic = self.table.licences
+        own = lic["own"]
+        third = lic["third_party_dir"]
+        lines = lic["tag_lines"]
+        deny = [d.lower() for d in lic["deny"]]
+        allow = set(lic["allow"])
+        for folder, names in self.tree:
+            for name in names:
+                if not self.tagged(name):
+                    continue
+                rel = _join(folder, name)
+                tag = self.read_tag(rel)
+                if _inside(rel, third):
+                    if tag is None:
+                        self.add("F016", rel, f"third-party file has no SPDX-License-Identifier in the first {lines} lines")
+                    else:
+                        self.check_third_party_tag(rel, tag, allow, deny)
+                elif tag is None:
+                    self.add("F016", rel, f"no SPDX-License-Identifier in the first {lines} lines")
+                elif tag[1] != own:
+                    self.add("F016", rel, f"own file carries {tag[1] or 'no expression'}, expected {own}", tag[0])
+        self.check_third_party_list(deny)
+
+    @staticmethod
+    def is_copyleft(name, deny):
+        return any(fnmatch.fnmatchcase(name.lower(), pattern) for pattern in deny)
+
+    def check_third_party_tag(self, rel, tag, allow, deny):
+        line, expr = tag
+        tree = parse_licence(expr)
+        if tree is None:
+            self.add("F016", rel, f"licence {expr or 'nothing'} cannot be parsed", line)
+            return
+        ok, failing = evaluate_licence(tree, lambda ident: ident in allow)
+        if ok:
+            return
+        if self.is_copyleft(failing, deny):
+            self.add("F016", rel, f"licence {expr}: {failing} is a copyleft licence, refused", line)
+        else:
+            self.add("F016", rel, f"licence {expr}: {failing} is not on the allow-list", line)
+
+    ROW_RE = re.compile(r"^\|[ \t]*`([^`|]+)`[ \t]*\|")
+
+    def check_third_party_list(self, deny):
+        listing = self.table.licences["third_party_list"]
+        required = required_parts(self.root, self.table)
+        path = self.root / listing
+        if not path.is_file():
+            if required:
+                self.add("F016", listing, f"file is missing but {len(required)} parts need a row")
+            return
+        have = set()
+        for number, text in enumerate(read_source(path, listing).split("\n"), 1):
+            m = self.ROW_RE.match(text)
+            if not m:
+                continue
+            name = m.group(1)
+            have.add(name)
+            cells = text.strip().strip("|").split("|")
+            expr = cells[2].strip() if len(cells) > 2 else ""
+            if not expr:
+                self.add("F016", listing, f"row {name} has no licence", number)
+                continue
+            tree = parse_licence(expr)
+            if tree is None:
+                self.add("F016", listing, f"row {name} licence {expr} cannot be parsed", number)
+            elif not evaluate_licence(tree, lambda ident: not self.is_copyleft(ident, deny))[0]:
+                self.add("F016", listing, f"row {name} licence {expr} is copyleft, refused", number)
+        for name in required:
+            if name not in have:
+                self.add("F016", listing, f"no row for {name}")
 
     # ---- F017
 

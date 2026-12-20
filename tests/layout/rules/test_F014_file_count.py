@@ -39,7 +39,7 @@ class F014Tests(LayoutCase):
         for number in range(1, 8):
             put(self.tree, "%s/note%d.md" % (FOLDER, number), "text\n")
             put(self.tree, "%s/data%d.txt" % (FOLDER, number), "text\n")
-            put(self.tree, "%s/cfg%d.toml" % (FOLDER, number), "a = 1\n")
+            put_source(self.tree, "%s/cfg%d.toml" % (FOLDER, number), "a = 1\n")
         self.expect_clean()
 
     def test_F014_files_of_a_subfolder_do_not_count(self):
@@ -61,7 +61,7 @@ class F014Tests(LayoutCase):
 
     def test_F014_extension_is_matched_without_regard_to_letter_case(self):
         self.put_files(FOLDER, 20)
-        put(self.tree, FOLDER + "/UPPER.PY", "")
+        put_source(self.tree, FOLDER + "/UPPER.PY", "")
         self.expect_only("F014", FOLDER)
 
     def test_F014_a_skipped_folder_is_not_counted(self):
