@@ -99,5 +99,6 @@ hand. Change a purpose in `layout.toml` and run `python tools/lint/gen_architect
 | `tests/layout` | Shared helpers and guards of the tests that prove the layout check. |
 | `tests/layout/rules` | One test file per layout rule, each showing that the rule fires. |
 | `tools/lint` | The layout check, its table (layout.toml), and the generator of the folder table in docs/architecture.md. |
+| `zephyr` | The Zephyr module description of this repository. |
 
 <!-- END GENERATED: folders -->

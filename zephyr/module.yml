@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Zephyr module description of this repository. It makes the board files and
+# the devicetree bindings of this repository known to every build of the
+# workspace, and it tells Zephyr that obl-core must be a module too.
+#
+# There is no cmake or kconfig key and no zephyr/CMakeLists.txt or
+# zephyr/Kconfig: nothing needs them yet (assumption A3 of the Phase 1
+# research). If the first build asks for them, add zephyr/CMakeLists.txt and
+# zephyr/Kconfig.
+name: obl-firmware
+build:
+  depends:
+    - obl-core
+  settings:
+    board_root: .
+    dts_root: .

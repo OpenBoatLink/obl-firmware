@@ -33,3 +33,7 @@ purpose = "Shared helpers and guards of the tests that prove the layout check."
 [[folder]]
 path = "tests/layout/rules"
 purpose = "One test file per layout rule, each showing that the rule fires."
+
+[[folder]]
+path = "zephyr"
+purpose = "The Zephyr module description of this repository."

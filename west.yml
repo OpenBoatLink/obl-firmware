@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# West manifest of obl-firmware. This repository is the manifest repository:
+#   west init -m <this repository> --mr dev <workspace folder>
+#   west update
+# fetches exactly the sources named below.
+#
+# Pins are full commit hashes, never a branch or a tag name (D-02). A tag name
+# can move, and the object of an annotated tag is not the commit that
+# "git rev-parse HEAD" prints after the fetch.
+#   - zephyr: the commit that the tag v4.5.1 points to (peeled), not the tag object.
+#   - obl-core: the newest dev commit of obl-core when Phase 1 ran. A tag
+#     replaces this hash once obl-core makes its first release for
+#     specification v0.7.1.
+# Every move of a pin is its own commit, and its message gives the reason.
+#
+# The name allow-list is the complete set of Zephyr modules that the three
+# Phase 1 targets need (native_sim, the Wio Tracker L1 and the T-Beam 1W).
+# A module that is not listed here is not fetched, so nothing reaches the
+# firmware by accident. THIRD_PARTY.md lists every name of this file.
+manifest:
+  projects:
+    - name: zephyr
+      url: https://github.com/zephyrproject-rtos/zephyr
+      revision: 4e66dbffab0d56bca34990519c5d1cdcc98dcf36   # v4.5.1
+      import:
+        name-allowlist:
+          - cmsis_6
+          - hal_nordic
+          - hal_espressif
+          - hal_xtensa
+          - picolibc
+    - name: obl-core
+      url: https://github.com/OpenBoatLink/obl-core
+      revision: 51095200887d310c56d6e58769d275778e7c513e   # obl-core dev, 20 December 2026
+      path: modules/lib/obl-core
+  self:
+    path: obl-firmware
