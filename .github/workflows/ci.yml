@@ -1,0 +1,177 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# CI of obl-firmware: the checks first (layout check, generated table, manifest
+# text layer, setup check and the tests of the check tools), then the empty
+# application on three targets in the Zephyr CI container, each followed by its
+# size check; the PC simulation also runs and must print its version line.
+#
+# This file was written on 20 December 2026 and has not run yet, because nothing
+# is pushed. Its first run happens after the user pushes obl-core and
+# obl-firmware, and that run is also the first proof of: the board build of the
+# ESP32-S3 target, the overlay file names, the ESP32-S3 region names in the size
+# check, the module without CMake and Kconfig files, the container, and the
+# pinned items below.
+#
+# Pinned items, looked up on 20 December 2026:
+# - actions/checkout v7.0.1 = 3d3c42e5aac5ba805825da76410c181273ba90b1;
+# - actions/upload-artifact v7.0.2 = cf430e030ddbb5b0abf93d22962f4752f3646cd9;
+# - Zephyr CI container image ghcr.io/zephyrproject-rtos/ci:v0.30.0 =
+#   sha256:33c6750afa47ca84f95b8938022d93473434579c2a9b9aafb6d1fc838a5fe07e
+#   (index digest of the tag; the same string as in the job zephyr of obl-core
+#   and in .devcontainer/devcontainer.json);
+# - Zephyr v4.5.1 = commit 4e66dbffab0d56bca34990519c5d1cdcc98dcf36 (the commit
+#   the tag points to), pinned in west.yml; the job build compares every fetched
+#   project with its pin after west update.
+#
+# Rules of this file: read-only token, no secret, first-party actions only and
+# pinned by full commit, no data of the triggering event in any run text, and
+# values for run steps pass through env. tools/lint/setup_check.py checks these
+# rules and keeps this file equal to the README and the container description.
+name: ci
+
+on:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The check tools need tomllib (Python 3.11 or newer). Ubuntu 24.04 ships
+      # Python 3.12.
+      - name: Python is new enough
+        run: |
+          python3 -c "import sys; assert sys.version_info >= (3, 11)"
+
+      - name: Layout check
+        run: |
+          python3 -B tools/lint/layout.py
+
+      - name: Folder table is up to date
+        run: |
+          python3 -B tools/lint/gen_architecture.py --check
+
+      - name: Manifest check, text layer
+        run: |
+          python3 -B tools/lint/manifest_check.py
+
+      - name: Setup check, README and CI and container agree
+        run: |
+          python3 -B tools/lint/setup_check.py
+
+      - name: Layout tests
+        run: |
+          python3 -B -m unittest discover -s tests/layout -t tests/layout -v
+
+      - name: Size check tests
+        run: |
+          python3 -B -m unittest discover -s tools/footprint -t tools/footprint -v
+
+  build:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # The image holds Zephyr SDK 1.0.1 and west. It registered its SDK for
+    # another user, so the SDK folder is set in env below.
+    container:
+      image: ghcr.io/zephyrproject-rtos/ci:v0.30.0@sha256:33c6750afa47ca84f95b8938022d93473434579c2a9b9aafb6d1fc838a5fe07e
+      options: --entrypoint /bin/bash
+    env:
+      ZEPHYR_SDK_INSTALL_DIR: /opt/toolchains/zephyr-sdk-1.0.1
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { board: native_sim/native/64, name: native_sim }
+          - { board: wio_tracker_l1/nrf52840, name: wio_tracker_l1 }
+          - { board: t_beam_1w/esp32s3/procpu, name: t_beam_1w }
+          # - { board: rak4631/nrf52840, name: rak4631 }  # switched off until Phase 2 (D-08)
+    steps:
+      # west init -l treats the parent folder as the workspace because west.yml
+      # says self: path: obl-firmware, so the checkout lies in ws/obl-firmware.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ws/obl-firmware
+          persist-credentials: false
+
+      - name: Allow git in the checkout
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/ws/obl-firmware"
+
+      # The README uses west init -m, because a developer starts without a
+      # checkout; CI has the checkout already, so it uses west init -l. The
+      # Python requirements and the SDK come with the container image.
+      - name: Fetch the pinned sources
+        working-directory: ws
+        run: |
+          west init -l obl-firmware
+          west update --narrow -o=--depth=1
+
+      # Every fetched project must be at its pin, and Zephyr at the version of
+      # the comment in west.yml (STR-03).
+      - name: Manifest check, workspace layer
+        working-directory: ws
+        run: |
+          python3 -B obl-firmware/tools/lint/manifest_check.py --root obl-firmware --workspace .
+          west manifest --validate
+
+      # The log is written by redirection and printed afterwards, never piped,
+      # so a failed build fails the step.
+      - name: Build the application
+        working-directory: ws
+        env:
+          BOARD: ${{ matrix.board }}
+          NAME: ${{ matrix.name }}
+        run: |
+          if west build -p always -b "$BOARD" obl-firmware/app -d "build/$NAME" > "build-$NAME.log" 2>&1; then
+            cat "build-$NAME.log"
+          else
+            cat "build-$NAME.log"
+            exit 1
+          fi
+
+      - name: Size check
+        if: matrix.name != 'native_sim'
+        working-directory: ws
+        env:
+          BOARD: ${{ matrix.board }}
+          NAME: ${{ matrix.name }}
+        run: |
+          python3 -B obl-firmware/tools/footprint/measure.py --log "build-$NAME.log" --board "$BOARD"
+
+      # The application prints one line and then idles, so the time limit ends
+      # it and its exit status is ignored. The line proves that obl-core links
+      # and runs. No "grep -q" here: with the output sent to the null device the
+      # step needs no quiet mode.
+      - name: Run native_sim
+        if: matrix.name == 'native_sim'
+        working-directory: ws
+        run: |
+          stat -c '%s bytes: %n' build/native_sim/zephyr/zephyr.exe
+          timeout 10 build/native_sim/zephyr/zephyr.exe > run-native_sim.log 2>&1 || true
+          cat run-native_sim.log
+          grep -E '^oblfw [0-9]+\.[0-9]+\.[0-9]+ obl-core [0-9]+\.[0-9]+\.[0-9]+ spec 0\.7\.1$' run-native_sim.log > /dev/null
+
+      - name: Upload the build log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-log-${{ matrix.name }}
+          path: ws/build-${{ matrix.name }}.log
+          if-no-files-found: ignore

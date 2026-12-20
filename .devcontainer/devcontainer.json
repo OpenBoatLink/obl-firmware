@@ -1,0 +1,10 @@
+{
+  "name": "obl-firmware (Zephyr CI image)",
+  "image": "ghcr.io/zephyrproject-rtos/ci:v0.30.0@sha256:33c6750afa47ca84f95b8938022d93473434579c2a9b9aafb6d1fc838a5fe07e",
+  "containerEnv": {
+    "ZEPHYR_SDK_INSTALL_DIR": "/opt/toolchains/zephyr-sdk-1.0.1"
+  },
+  "workspaceMount": "source=${localWorkspaceFolder}/..,target=/workspaces/ws,type=bind",
+  "workspaceFolder": "/workspaces/ws/obl-firmware",
+  "postCreateCommand": "git config --global --add safe.directory '*'"
+}

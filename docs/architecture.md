@@ -95,6 +95,8 @@ hand. Change a purpose in `layout.toml` and run `python tools/lint/gen_architect
 | Folder | Purpose |
 | --- | --- |
 | `.` | Repository root: licence, readme and git settings. |
+| `.devcontainer` | The container description with the same image as CI. |
+| `.github/workflows` | The CI workflow: checks first, then the board builds with the size check. |
 | `app` | The thin application: one image per board, no logic of its own. |
 | `app/boards` | One overlay per board target: what OBL does with that board. |
 | `app/src` | Source of the application. |
