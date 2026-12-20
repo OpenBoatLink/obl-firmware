@@ -45,6 +45,7 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 
 - [ ] **TIME-01**: The device captures each GNSS time pulse in hardware and keeps a free-running clock corrected to it, with a time quality value passed to `obl-core`
 - [ ] **TIME-02**: The device pairs each pulse with the right UTC second, checks that it is the previous second plus one, and claims good time only with a valid GPS-UTC offset
+  - The pairing logic is `obl-core` `air/timebase` (AIR-03); the firmware supplies the pulse captures and the receiver's UTC messages, and its tests prove the result.
 - [ ] **TIME-03**: A device without a time pulse plays only a tier 3 boat node and uses the derived time base of specification v0.7 (Timing): the second from the arrival of the GNSS message, the slot timing from packets of nodes that have a time pulse. It sends HB only while within ±30 µs of those nodes, otherwise LoRa only by random access while it knows the start of the second within ±0.7 ms, otherwise nothing. It sets `time_derived` and is never a time source for others; its time state shows "derived"
   - The rules are `obl-core`'s (mandatory module `obl_sched`, derived time base); the firmware supplies the time stamps, the GNSS message arrival and the time quality, and never sends on its own.
 - [ ] **TIME-04**: A packet leaves the antenna within ±5 µs of the requested instant on boards with a time pulse, and within ±0.7 ms on tier 3 devices, measured on hardware with Bluetooth, recording and logging active

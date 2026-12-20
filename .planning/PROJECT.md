@@ -52,6 +52,7 @@ Every OBL device carries out what `obl-core` decides at the exact moment it asks
 - `.planning/DECISIONS.md` holds what was decided for devices from 17 to 19 December 2026, the proposals not yet decided, the facts of the Wio Tracker L1 (with the time pulse wire added on 20 December 2026) and a list of things to test on hardware. It stays the place for device decisions.
 - Zephyr's LoRa interface has GFSK since Zephyr 4.5, but no sending at an exact time, no receive time stamp and no LR2021 driver, so the radio drivers are this project's own code. Semtech's C drivers for SX126x and LR20xx and its Zephyr module are under the Clear BSD licence, which is permissive but grants no patent rights (research of 20 December 2026).
 - An earlier radio test program, not part of this repository, exchanged HB and LoRa packets between a T-Beam 1W LR2021 and a Wio Tracker L1 with the v0.7 radio settings. It is a reference for the drivers, not the start of this firmware.
+- `.planning/ARCHITECTURE.md` holds the proposed folder structure, layers, layout check and size check (20 December 2026); Phase 1 builds it.
 - The current `README.md` still describes a PlatformIO layout (`board.ini`, `extra_configs`); it is rewritten when the structure is built.
 
 ## Constraints
