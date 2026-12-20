@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 01
 current_phase_name: Structure and checks
 status: executing
-stopped_at: Completed 01-06-PLAN.md
-last_updated: "2026-12-20T11:31:27.695Z"
+stopped_at: Completed 01-07-PLAN.md
+last_updated: "2026-12-20T11:46:24.675Z"
 last_activity: 2026-12-20
 last_activity_desc: Phase 01 execution started
-state_head: 7e2a5ba42521e6f8f548dd99ded8c18b09250144
+state_head: 9bb27883ada6c6c18f48f35eeb7bff2f43c2b325
 progress:
   total_phases: 11
   completed_phases: 0
   total_plans: 8
-  completed_plans: 6
+  completed_plans: 7
 ---
 
 # Project State
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-20)
 ## Current Position
 
 Phase: 01 (Structure and checks) — EXECUTING
-Plan: 7 of 8
+Plan: 8 of 8
 Status: Ready to execute
 Last activity: 2026-12-20 — Phase 01 execution started
 
@@ -59,6 +59,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01 P04 | 12 min | 2 tasks | 9 files |
 | Phase 01 P05 | 16 min | 3 tasks | 13 files |
 | Phase 01 P06 | 40 min | 3 tasks | 14 files |
+| Phase 01 P07 | 22 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -82,6 +83,8 @@ Recent decisions affecting current work:
 - [Phase 01]: Component table loaded strictly (unknown key, path '.', shared path, bad header name exit 2); F006 allows the app component to include obl-core headers, with its reason in layout.toml, until Phase 5 (plan 05)
 - [Phase 01]: layout.toml [licences] allow-list is exactly Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause and ISC with a written reason; widening it needs a written reason in that file (plan 06) — STR-06, research assumption A14
 - [Phase 01]: F010, F011 and F013 are written now and vacuous on the real tree; proven by fixture trees. F010 asks a driver or a binding only for obl-prefixed compatibles; F013 counts _defconfig files as uses (plan 06) — STR-02 names all 17 rules
+- [Phase 01]: Phase 1 limits: Wio flash 655360 B (D-10); Wio RAM, T-Beam flash and T-Beam RAM provisional, replaced after the first CI run by measured size rounded up to the next KiB plus 25 percent (plan 07) — Hand-written limits each carry a reason; measure.py exits 2 on a limit of 0 or without reason; from Phase 2 limits come from the flash map
+- [Phase 01]: manifest_check.py layer A reads west.yml with a strict line grammar, layer B (--workspace) compares fetched HEADs and the Zephyr VERSION with the pins; plan 08 runs both in CI (plan 07) — STR-03: CI fails when the manifest drifts
 
 ### Pending Todos
 
@@ -106,6 +109,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-20T11:31:27.656Z
-Stopped at: Completed 01-06-PLAN.md
+Last session: 2026-12-20T11:46:24.638Z
+Stopped at: Completed 01-07-PLAN.md
 Resume file: None
