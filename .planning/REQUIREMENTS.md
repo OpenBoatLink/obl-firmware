@@ -23,7 +23,8 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 
 - [ ] **BRD-01**: The firmware builds and starts on the Wio Tracker L1 with OLED, using Zephyr's own board with an extension that adds the time pulse wire
 - [ ] **BRD-02**: The firmware builds and starts on the Wio Tracker L1 with e-ink, as a variant in the same extension
-- [ ] **BRD-03**: The firmware builds and starts on the RAK4631, using Zephyr's own board with an overlay
+- [ ] **BRD-03**: The firmware builds for the RAK4631 in CI, using Zephyr's own board with an overlay
+  - No hardware tests: no board is at hand (20 December 2026).
 - [ ] **BRD-04**: The firmware builds and starts on the T-Beam 1W with LR2021, from this repository's own board definition (ESP32-S3, LR2021, power amplifier, power chip)
 - [ ] **BRD-05**: Each board declares its hardware abilities (time pulse, power amplifier, USB link, screen, button, flash) and the roles it allows; a role its hardware cannot carry stops the build
 - [ ] **BRD-06**: Each board has a written flash map (bootloader, two image slots, settings, record) fixed before the first device is given out, and the map states the space left for records
@@ -46,7 +47,7 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 - [ ] **TIME-01**: The device captures each GNSS time pulse in hardware and keeps a free-running clock corrected to it, with a time quality value passed to `obl-core`
 - [ ] **TIME-02**: The device pairs each pulse with the right UTC second, checks that it is the previous second plus one, and claims good time only with a valid GPS-UTC offset
   - The pairing logic is `obl-core` `air/timebase` (AIR-03); the firmware supplies the pulse captures and the receiver's UTC messages, and its tests prove the result.
-- [ ] **TIME-03**: A device without a time pulse plays only a tier 3 boat node and uses the derived time base of specification v0.7 (Timing): the second from the arrival of the GNSS message, the slot timing from packets of nodes that have a time pulse. It sends HB only while within ±30 µs of those nodes, otherwise LoRa only by random access while it knows the start of the second within ±0.7 ms, otherwise nothing. It sets `time_derived` and is never a time source for others; its time state shows "derived"
+- [ ] **TIME-03**: A device without a time pulse plays only a tier 3 boat node and uses the derived time base of specification v0.7.1 (Timing): the second from the arrival of the GNSS message, the slot timing from packets of nodes that have a time pulse. It sends HB only while within ±30 µs of those nodes, otherwise LoRa only by random access while it knows the start of the second within ±0.7 ms, otherwise nothing. It sets `time_derived` and is never a time source for others; its time state shows "derived"
   - The rules are `obl-core`'s (mandatory module `obl_sched`, derived time base); the firmware supplies the time stamps, the GNSS message arrival and the time quality, and never sends on its own.
 - [ ] **TIME-04**: A packet leaves the antenna within ±5 µs of the requested instant on boards with a time pulse, and within ±0.7 ms on tier 3 devices, measured on hardware with Bluetooth, recording and logging active
 - [ ] **TIME-05**: Every received packet carries a hardware time stamp of its arrival, calibrated per chip, precise enough for the ±30 µs rule of TIME-03 (target: a few microseconds)
@@ -56,7 +57,7 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 ### Radio
 
 - [ ] **RAD-01**: Code above the drivers uses one radio interface ("first symbol on air at T", "listen on this channel from T"), implemented for SX126x, LR2021 and a simulated radio
-- [ ] **RAD-02**: The SX126x driver sends and receives HB (2-GFSK, 300 kbit/s) and LoRa (SF7, 250 kHz) with the settings of specification v0.7
+- [ ] **RAD-02**: The SX126x driver sends and receives HB (2-GFSK, 300 kbit/s) and LoRa (SF7, 250 kHz) with the settings of specification v0.7.1
 - [ ] **RAD-03**: The LR2021 driver sends and receives HB and LoRa, and uses the chip's trigger pin for the exact send instant
 - [ ] **RAD-04**: The output power never exceeds the limit of the board and the region; on boards with a power amplifier the requested level is mapped to chip and amplifier settings, and sending stops when the board overheats
 - [ ] **RAD-05**: The device sends only with a known region, and its duty-cycle counters per band survive a reset
@@ -100,7 +101,7 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 - [ ] **UI-04**: The button follows one grammar: short press wakes or moves on, long press selects, hold at power-up enters service mode; every menu item is reachable with the one button; power off needs a long hold with a countdown, and a second confirmation while racing
 - [ ] **UI-05**: The device shows "ready to race" only when it is joined, its fix and time are good, battery and record space are enough, and no update is pending
 - [ ] **UI-06**: While racing, the screen shows only what the event's display settings allow
-  - *Waits for `obl-core`* (display settings; specification v0.7 ARMS.9).
+  - *Waits for `obl-core`* (display settings; specification v0.7.1 ARMS.9).
 - [ ] **UI-07**: Alerts (emergency, assistance asked, low battery, memory full, time lost) are shown on screen, LEDs and buzzer where present, and acknowledged with the button
 - [ ] **UI-08**: The phone can make a device blink and beep, so a crew or race officer can identify it
 

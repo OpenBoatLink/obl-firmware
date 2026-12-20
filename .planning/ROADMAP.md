@@ -57,7 +57,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Success Criteria** (what must be TRUE):
   1. One `west` command sets up the workspace; `west.yml` pins Zephyr v4.5.1 and `obl-core` to exact versions, and CI fails when the manifest drifts
   2. A deliberate violation (a board name in shared code, an include in the wrong direction, a role that touches a driver, an `#ifdef` on a role, a heap call) is rejected by the layout check on the PC and in CI, and each rule has a test file that proves it
-  3. `obl-core` builds as a Zephyr module inside the firmware, and the empty application builds on `native_sim` in CI on every push to `dev` and `main`, with the planned boards named in the same job file
+  3. `obl-core` builds as a Zephyr module inside the firmware, and the empty application builds in CI on every push to `dev` and `main` for `native_sim`, the Wio Tracker L1 and the T-Beam 1W (a first, small board folder); the RAK4631 is named in the same job file and switched on in Phase 2
   4. Every build prints flash and RAM per board and per set of roles, and CI fails when a build is over its budget
   5. Every source file has an SPDX tag, third-party code lies in `third_party/` and is listed in `THIRD_PARTY.md`, code under a copyleft licence is refused, and `ARCHITECTURE.md` gives every folder a one-line purpose with at most 20 files in it
 **Plans**: TBD
@@ -68,8 +68,8 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Depends on**: Phase 1
 **Requirements**: BRD-01, BRD-02, BRD-03, BRD-04, BRD-05, BRD-06, UPD-01, UPD-02, UPD-05, UPD-08, UPD-09
 **Success Criteria** (what must be TRUE):
-  1. The Wio Tracker L1 (OLED and e-ink), the RAK4631 and the T-Beam 1W with LR2021 each build in CI and start on the board, print their identity and blink an LED; each board declares its abilities and the roles it allows, and a role its hardware cannot carry stops the build
-  2. Each board has a written flash map (bootloader, two image slots, settings, record) fixed before the first device is given out, and the map states the space left for records
+  1. The Wio Tracker L1 (OLED and e-ink) and the T-Beam 1W with LR2021 each build in CI and start on the board, and the RAK4631 builds in CI (no board at hand for tests); the boards print their identity and blink an LED; each board declares its abilities and the roles it allows, and a role its hardware cannot carry stops the build
+  2. Each board has a written flash map (bootloader, two image slots, settings, record) fixed before the first device is given out, and the map states the space left for records; on the Wio Tracker L1 the second slot lies in the external flash
   3. A device runs only images signed with the project key; an unsigned image, a wrong signature and an image signed with MCUboot's public test key are refused, and a release build cannot use the test key
   4. A new image runs on trial and returns to the old one when it does not confirm; power cuts at many random points of an update always leave a working image, and the result is written in `DECISIONS.md`
   5. A developer recovers a device by holding the button at power-up and loading a signed image by cable, and the one-time procedure that replaces each factory bootloader is written and has been done on one device of each board
@@ -94,7 +94,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Requirements**: RAD-01, RAD-02, RAD-03, RAD-04, RAD-06, TIME-04, TIME-05, TEST-02, TEST-03
 **Success Criteria** (what must be TRUE):
   1. Code above the drivers uses one radio interface, and the SX126x driver, the LR2021 driver and the simulated radio pass the same contract tests
-  2. The Wio Tracker L1, the RAK4631 and the T-Beam 1W exchange HB (2-GFSK, 300 kbit/s) and LoRa (SF7, 250 kHz) packets with the settings of specification v0.7, in both directions
+  2. The Wio Tracker L1 and the T-Beam 1W exchange HB (2-GFSK, 300 kbit/s) and LoRa (SF7, 250 kHz) packets with the settings of specification v0.7.1 (those of v0.7), in both directions; the RAK4631 builds with the same SX126x driver
   3. On a logic analyser, 1000 sends per board show the mean, spread and worst case of the send instant: within ±5 µs on boards with a time pulse, within ±0.7 ms for tier 3 devices, with synthetic Bluetooth, flash-write and logging load active; the report states what each test level (`native_sim`, board, logic analyser) can show
   4. Every received packet carries a hardware arrival stamp, calibrated per chip, and its error is measured against the ±30 µs rule of the derived time base
   5. The output power never exceeds the limit of the board and the region, sending stops when a board with a power amplifier overheats, and `DECISIONS.md` holds the results of the five hardware tests of TEST-03 (update with a power cut, holdover, send instant, full power on a low battery, internal flash stall)

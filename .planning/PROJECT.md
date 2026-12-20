@@ -19,7 +19,7 @@ Every OBL device carries out what `obl-core` decides at the exact moment it asks
 - [ ] One repository and one Zephyr application for all roles: boat, committee, station, mark and safety boat. Code that roles share lives in common folders; code that only one role needs lives in that role's folder
 - [ ] The role is chosen on the device, among the roles its board can play. The board's hardware decides which roles those are (time pulse, power amplifier, USB link, flash size); build options leave out roles a board never plays
 - [ ] Whether all roles fit into the flash of the smallest board is measured on every build, not assumed
-- [ ] Boards: Seeed Wio Tracker L1 (OLED and e-ink), LilyGo T-Beam 1W LR2021, RAK4631, and Zephyr's `native_sim` on a PC with a simulated radio
+- [ ] Boards: Seeed Wio Tracker L1 (OLED and e-ink), LilyGo T-Beam 1W LR2021, RAK4631 (built in CI only, no hardware tests), and Zephyr's `native_sim` on a PC with a simulated radio
 - [ ] Own radio drivers for the SX126x and LR2021 families: HB (2-GFSK) and LoRa, sending and listening at an exact time
 - [ ] GNSS with time pulse where the board has one; the Wio Tracker L1 gets it through one added wire. A board without a time pulse derives its time from received packets
 - [ ] `obl-core` comes in as a pinned dependency through its Zephyr module; the firmware turns hardware events into `obl-core` events and carries out its actions, and implements its port interfaces (crypto, keystore, random, storage)
@@ -48,7 +48,7 @@ Every OBL device carries out what `obl-core` decides at the exact moment it asks
 
 - `obl-core` is the C99 reference library of the protocol. Its phase 1 (structure) is done; protocol code starts in its phase 2. It never touches hardware: it receives events (time, fix, packet, command) and returns actions (send these bytes at that time, listen there). Its `docs/porting.md` lists which of its layers each kind of device needs.
 - `obl-shore` defines how a station works: a microcontroller with the radio passes records over USB to a Linux computer, in the same record format that runs to the server.
-- Specification: the firmware is based on v0.7.1, the draft v0.7 (kept outside this repository) with the amendments listed in `obl-core`; that list is the reference until the v0.7.1 text exists. HB: 2-GFSK at 300 kbit/s in 1 ms slots. LoRa: SF7, 250 kHz. A device sends within ±5 µs of its slot, a tier 3 device that sends only LoRa within ±0.7 ms.
+- Specification: the firmware is based on v0.7.1, the draft text of 20 December 2026 kept outside this repository: v0.7 with the amendments listed in `obl-core` applied, proposed ones marked. HB: 2-GFSK at 300 kbit/s in 1 ms slots. LoRa: SF7, 250 kHz. A device sends within ±5 µs of its slot, a tier 3 device that sends only LoRa within ±0.7 ms.
 - `.planning/DECISIONS.md` holds what was decided for devices from 17 to 19 December 2026, the proposals not yet decided, the facts of the Wio Tracker L1 (with the time pulse wire added on 20 December 2026) and a list of things to test on hardware. It stays the place for device decisions.
 - Zephyr's LoRa interface has GFSK since Zephyr 4.5, but no sending at an exact time, no receive time stamp and no LR2021 driver, so the radio drivers are this project's own code. Semtech's C drivers for SX126x and LR20xx and its Zephyr module are under the Clear BSD licence, which is permissive but grants no patent rights (research of 20 December 2026).
 - An earlier radio test program, not part of this repository, exchanged HB and LoRa packets between a T-Beam 1W LR2021 and a Wio Tracker L1 with the v0.7 radio settings. It is a reference for the drivers, not the start of this firmware.
@@ -83,6 +83,8 @@ Every OBL device carries out what `obl-core` decides at the exact moment it asks
 | A committee node without internet keeps its records in flash or passes them over Bluetooth to the phone app, which acts as the server or bridges to a shore server | The Wio Tracker L1 has no Wi-Fi or mobile network; the phone has (20 December 2026) | ✓ Decided |
 | The roadmap reaches complete devices; protocol phases wait for `obl-core` | Drivers and structure first, the protocol when `obl-core` delivers it (20 December 2026) | ✓ Decided |
 | Based on specification v0.7.1; `west.yml` pins an exact `obl-core` commit until `obl-core` tags its first release for v0.7.1 | The amendments of v0.7.1 change fields the firmware records and sends; no release of `obl-core` exists yet (20 December 2026) | ✓ Decided |
+| RAK4631 built in CI only, no hardware tests | No board at hand; the build keeps the code portable to a second nRF52840 board at almost no cost (20 December 2026) | ✓ Decided |
+| On the Wio Tracker L1 the second image copy for updates lies in the external flash; an image stays under about 640 KB | The internal 1 MB holds the bootloader and the running image; each KB of image in the external 2 MB takes a KB from the track, and 640 KB leaves five days at one fix every 5 s (20 December 2026) | ✓ Decided |
 
 ## Evolution
 
