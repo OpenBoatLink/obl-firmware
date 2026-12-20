@@ -51,7 +51,8 @@ RULES = [
     ("F001", "Include direction follows the level table: a component includes only its own public header and "
              "those of the components it lists; every public header has one owner."),
     ("F002", "No board name in shared code (names taken from boards/, app/boards/ and a short list in layout.toml)."),
-    ("F003", "No CONFIG_BOARD_*, CONFIG_SOC_* or CONFIG_ARCH_* symbol in C code."),
+    ("F003", "No board, chip or architecture symbol in C code (CONFIG_BOARD*, CONFIG_SOC*, CONFIG_ARCH*, CONFIG_ARM*, "
+             "CONFIG_XTENSA, CONFIG_RISCV, CONFIG_X86, CONFIG_CPU_CORTEX_*)."),
     ("F004", "No #if or #ifdef on a role symbol."),
     ("F005", "lib/ and third_party/ include no Zephyr and no obl-core header."),
     ("F006", "obl-core headers only in engine, ports, caps and roles (and in a component whose row allows it, with a reason)."),
@@ -97,7 +98,9 @@ RULE_DEFAULTS = {
                    "k_aligned_alloc", "k_heap_alloc", "k_heap_aligned_alloc", "k_heap_realloc", "k_heap_free",
                    "sys_heap_alloc", "sys_heap_aligned_alloc", "sys_heap_realloc", "sys_heap_free"],
     "role_symbol_prefixes": ["CONFIG_OBLFW_ROLE_"],
-    "board_symbol_prefixes": ["CONFIG_BOARD_", "CONFIG_SOC_", "CONFIG_ARCH_"],
+    "board_symbol_prefixes": ["CONFIG_BOARD_", "CONFIG_SOC_", "CONFIG_ARCH_", "CONFIG_ARMV", "CONFIG_CPU_CORTEX_"],
+    "board_symbol_names": ["CONFIG_BOARD", "CONFIG_SOC", "CONFIG_ARCH", "CONFIG_ARM", "CONFIG_ARM64", "CONFIG_XTENSA",
+                           "CONFIG_RISCV", "CONFIG_X86"],
     "non_component_roots": ["tests", "tools", "boards", "dts", "docs"],
 }
 # Keys of [boards]; the paths and the node names are read by F002 and F017.
@@ -279,6 +282,8 @@ def load_table(root):
                 "board_symbol_prefixes"):
         if not rules[key] or not all(rules[key]):
             raise LayoutAbort(f"{TOML_PATH}: [rules] {key} must list non-empty strings")
+    if not rules["board_symbol_names"] or not all(IDENT_RE.match(n) for n in rules["board_symbol_names"]):
+        raise LayoutAbort(f"{TOML_PATH}: [rules] board_symbol_names must list identifiers")
     if not rules["heap_names"] or not all(IDENT_RE.match(n) for n in rules["heap_names"]):
         raise LayoutAbort(f"{TOML_PATH}: [rules] heap_names must list identifiers")
     if not all(safe_rel(p) and p != "." for p in rules["non_component_roots"]):
@@ -1143,7 +1148,11 @@ class Layout:
     def compile_patterns(self):
         rules = self.rules
         symbol = r"(?<![A-Za-z0-9_])(?:%s)[A-Za-z0-9_]+"
-        self.board_symbol_re = re.compile(symbol % "|".join(re.escape(p) for p in rules["board_symbol_prefixes"]))
+        # a board, chip or architecture symbol: one of the prefixes with a rest, or one of the exact names
+        board_names = "|".join(re.escape(n) for n in sorted(rules["board_symbol_names"], key=lambda n: (-len(n), n)))
+        self.board_symbol_re = re.compile(
+            (symbol % "|".join(re.escape(p) for p in rules["board_symbol_prefixes"]))
+            + r"|(?<![A-Za-z0-9_])(?:%s)(?![A-Za-z0-9_])" % board_names)
         self.role_symbol_re = re.compile(symbol % "|".join(re.escape(p) for p in rules["role_symbol_prefixes"]))
         heap = "|".join(re.escape(n) for n in sorted(rules["heap_names"], key=lambda n: (-len(n), n)))
         self.heap_call_re = re.compile(r"(?<![A-Za-z0-9_])(?:__builtin_)?(?P<name>%s)[ \t\n]*\(" % heap)

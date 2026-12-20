@@ -102,8 +102,14 @@ heap_names = ["malloc", "calloc", "realloc", "reallocarray", "free", "aligned_al
               "sys_heap_realloc", "sys_heap_free"]
 # F004: a preprocessor condition on a symbol with one of these prefixes is refused.
 role_symbol_prefixes = ["CONFIG_OBLFW_ROLE_"]
-# F003: these Kconfig symbols name a board, a chip or an architecture.
-board_symbol_prefixes = ["CONFIG_BOARD_", "CONFIG_SOC_", "CONFIG_ARCH_"]
+# F003: these Kconfig symbols name a board, a chip or an architecture. A symbol that starts with
+# one of the prefixes is refused (CONFIG_BOARD_<name>, CONFIG_SOC_<name>, CONFIG_ARCH_<name>,
+# CONFIG_ARMV7_M_ARMV8_M_MAINLINE, CONFIG_CPU_CORTEX_M4), and so is a symbol that is exactly one
+# of the names. The names are the symbols Zephyr uses for the board (CONFIG_BOARD), the chip
+# (CONFIG_SOC) and the architectures of the targets: CONFIG_ARM and CONFIG_ARM64, CONFIG_XTENSA
+# (ESP32-S3), CONFIG_RISCV and CONFIG_X86 (the other Zephyr architectures a port may use).
+board_symbol_prefixes = ["CONFIG_BOARD_", "CONFIG_SOC_", "CONFIG_ARCH_", "CONFIG_ARMV", "CONFIG_CPU_CORTEX_"]
+board_symbol_names = ["CONFIG_BOARD", "CONFIG_SOC", "CONFIG_ARCH", "CONFIG_ARM", "CONFIG_ARM64", "CONFIG_XTENSA", "CONFIG_RISCV", "CONFIG_X86"]
 # Source files below these folders are not scanned (they are not firmware components),
 # unless a component row owns them.
 non_component_roots = ["tests", "tools", "boards", "dts", "docs"]

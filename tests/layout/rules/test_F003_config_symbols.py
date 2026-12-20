@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-"""F003: no CONFIG_BOARD_*, CONFIG_SOC_* or CONFIG_ARCH_* symbol in C code."""
+"""F003: no board, chip or architecture symbol (CONFIG_BOARD_*, CONFIG_SOC_*, CONFIG_ARM, CONFIG_XTENSA, ...) in C code."""
 
+import tomllib
 import unittest
 
-from _fixtures import LayoutCase, put_c
+from _fixtures import REPO, LayoutCase, load_layout_module, put_c
 
 TARGET = "subsys/svc_b/svc_b.c"
 
@@ -39,6 +40,31 @@ class F003Tests(LayoutCase):
                 line = self.expect_at("F003", TARGET, 3)
                 self.assertTrue(line.endswith("%s in C code" % symbol), line)
 
+    def test_F003_the_architecture_and_cpu_symbols_of_zephyr_fire(self):
+        for symbol in ("CONFIG_ARM", "CONFIG_ARM64", "CONFIG_XTENSA", "CONFIG_RISCV", "CONFIG_X86", "CONFIG_ARCH",
+                       "CONFIG_CPU_CORTEX_M4", "CONFIG_CPU_CORTEX_M", "CONFIG_ARMV7_M_ARMV8_M_MAINLINE"):
+            for text in ("#ifdef %s" % symbol, "int a = IS_ENABLED(%s);" % symbol, "#if defined(%s) && 1" % symbol):
+                with self.subTest(text):
+                    self.write("int before;\n%s\n" % text)
+                    line = self.expect_at("F003", TARGET, 3)
+                    self.assertTrue(line.endswith("%s in C code" % symbol), line)
+
+    def test_F003_the_bare_board_and_soc_symbols_fire(self):
+        for symbol in ("CONFIG_BOARD", "CONFIG_SOC"):
+            with self.subTest(symbol):
+                self.write("int before;\n#ifdef %s\n#endif\n" % symbol)
+                line = self.expect_at("F003", TARGET, 3)
+                self.assertTrue(line.endswith("%s in C code" % symbol), line)
+
+    def test_F003_the_real_lists_and_the_defaults_are_the_same(self):
+        data = tomllib.loads((REPO / "tools" / "lint" / "layout.toml").read_text(encoding="utf-8"))
+        defaults = load_layout_module().RULE_DEFAULTS
+        for key in ("board_symbol_prefixes", "board_symbol_names"):
+            self.assertEqual(data["rules"][key], defaults[key], key)
+        for name in ("CONFIG_BOARD", "CONFIG_SOC", "CONFIG_ARM", "CONFIG_XTENSA", "CONFIG_RISCV", "CONFIG_X86"):
+            self.assertIn(name, defaults["board_symbol_names"])
+        self.assertIn("CONFIG_CPU_CORTEX_", defaults["board_symbol_prefixes"])
+
     def test_F003_two_symbols_on_one_line_are_two_findings(self):
         self.write("int a = CONFIG_BOARD_A + CONFIG_SOC_B;\n")
         code, out = self.run_check()
@@ -53,7 +79,9 @@ class F003Tests(LayoutCase):
     def test_F003_near_misses(self):
         for text in ("int a = CONFIG_SOCKETS;", "int b = CONFIG_BOARDS;", "int c = CONFIG_ARCHIVE;",
                      "int d = CONFIG_BOARD_;", "int e = XCONFIG_BOARD_X;", "int f = MY_CONFIG_SOC_X;",
-                     "int g = CONFIG_BOARD;", "int h = CONFIG_OBLFW_BOARD_X;", "int i = config_board_x;"):
+                     "int h = CONFIG_OBLFW_BOARD_X;", "int i = config_board_x;", "int j = CONFIG_ARMOUR;",
+                     "int k = CONFIG_X860;", "int l = CONFIG_CPU_CORTEXT;", "int m = XCONFIG_ARM;",
+                     "int n = MY_CONFIG_XTENSA;", "int o = CONFIG_RISCVS;", "int p = CONFIG_SOC_;"):
             with self.subTest(text):
                 self.write(text + "\n")
                 self.expect_clean()
