@@ -96,8 +96,11 @@ hand. Change a purpose in `layout.toml` and run `python tools/lint/gen_architect
 | --- | --- |
 | `.` | Repository root: licence, readme and git settings. |
 | `app` | The thin application: one image per board, no logic of its own. |
+| `app/boards` | One overlay per board target: what OBL does with that board. |
 | `app/src` | Source of the application. |
 | `docs` | Hand-written architecture text with the generated folder table. |
+| `dts/bindings` | OBL devicetree bindings and the vendor prefix list. |
+| `dts/bindings/board` | Binding of the obl_board node, the role list of a board. |
 | `tests/layout` | Shared helpers and guards of the tests that prove the layout check. |
 | `tests/layout/rules` | One test file per layout rule, each showing that the rule fires. |
 | `tools/lint` | The layout check, its table (layout.toml), and the generator of the folder table in docs/architecture.md. |

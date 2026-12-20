@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * Overlay for the Wio Tracker L1 (wio_tracker_l1/nrf52840).
+ * The role list of the obl_board node is the one place where a decision about
+ * roles is made. Phase 1 lists the boat tracker role only; the full role list
+ * of the board follows with the board work of Phase 2.
+ */
+/ {
+	obl_board: obl-board {
+		compatible = "obl,board";
+		role-boat;
+	};
+};

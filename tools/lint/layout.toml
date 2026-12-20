@@ -45,3 +45,15 @@ purpose = "The thin application: one image per board, no logic of its own."
 [[folder]]
 path = "app/src"
 purpose = "Source of the application."
+
+[[folder]]
+path = "app/boards"
+purpose = "One overlay per board target: what OBL does with that board."
+
+[[folder]]
+path = "dts/bindings"
+purpose = "OBL devicetree bindings and the vendor prefix list."
+
+[[folder]]
+path = "dts/bindings/board"
+purpose = "Binding of the obl_board node, the role list of a board."

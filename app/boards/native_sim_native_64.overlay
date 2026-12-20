@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * Overlay for the simulator target native_sim/native/64.
+ * The role list of the obl_board node is the one place where a decision about
+ * roles is made. The simulator plays every role.
+ */
+/ {
+	obl_board: obl-board {
+		compatible = "obl,board";
+		role-boat;
+		role-committee;
+		role-station;
+		role-mark;
+		role-safety;
+	};
+};

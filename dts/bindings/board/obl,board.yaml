@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  The obl_board node of a board. It lists the roles the board plays. A listed
+  role whose needs the hardware does not meet fails the build (a later phase
+  adds that build check). The node sits in the overlay or the devicetree of the
+  board, which is the one place where a decision about roles is made.
+
+compatible: "obl,board"
+
+properties:
+  role-boat:
+    type: boolean
+    description: The board may play the boat tracker role.
+
+  role-committee:
+    type: boolean
+    description: The board may play the committee node role.
+
+  role-station:
+    type: boolean
+    description: The board may play the station radio role.
+
+  role-mark:
+    type: boolean
+    description: The board may play the mark role.
+
+  role-safety:
+    type: boolean
+    description: The board may play the safety boat role.
