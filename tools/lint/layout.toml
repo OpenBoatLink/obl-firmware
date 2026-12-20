@@ -32,6 +32,10 @@ path = "tools/lint"
 purpose = "The layout check, its table (layout.toml), and the generator of the folder table in docs/architecture.md."
 
 [[folder]]
+path = "tools/footprint"
+purpose = "Flash and RAM size check of a board build against budgets.toml, with its tests."
+
+[[folder]]
 path = "tests/layout"
 purpose = "Shared helpers and guards of the tests that prove the layout check."
 

@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Size limits of tools/footprint/measure.py: one table per board target and role set.
+#
+# Phase 1: every limit is written by hand and carries a reason string. From Phase 2 the
+# limits come from the flash map of each board and are never typed by hand
+# (ARCHITECTURE section 8); this file then holds only what the flash map cannot give.
+#
+# Rule of D-10: the flash limit of a board is the largest image that leaves room for the
+# bootloader, both image copies (the update over the air needs the second copy) and the
+# record. A limit in "provisional" has no such basis yet; it flags growth early and is
+# replaced by a measured value.
+#
+# Headroom rule for a provisional limit, to apply after the first CI run of the board:
+# the measured size rounded up to the next KiB, plus 25 percent. The new value and the
+# measurement it comes from are written into the reason in the commit that changes the limit.
+#
+# native_sim has no entry: it has no flash or RAM region. CI prints the size of its
+# executable instead.
+#
+# The region names are the names of the linker table. "FLASH" and "RAM" are read from the
+# build of the empty application. The ESP32-S3 names come from the linker script of the
+# chip and are an assumption (A6) until the first CI log shows which ones a build prints;
+# a name that is absent from the table makes the check exit 2, so a wrong name is loud.
+
+schema_version = 1
+
+[board."wio_tracker_l1/nrf52840".base]
+flash_regions = ["FLASH"]
+ram_regions = ["RAM"]
+flash_max = 655360
+ram_max = 24576
+flash_max_reason = "D-10: the limit is the largest image that leaves room for the bootloader, both image copies and the record. The running image sits in the internal 1 MB flash; the downloaded copy for the update over the air sits in the external 2 MB flash, where each KB of image takes a KB from the record. 640 KiB (655360 B) leaves about five days of record at one fix every 5 s."
+ram_max_reason = "Provisional: 24 KiB, about four times the 6080 B measured for the empty application with all obl-core layers on the first build. It flags growth early. Replace it after the first CI run with the measured size rounded up to the next KiB plus 25 percent."
+provisional = ["ram_max"]
+
+[board."t_beam_1w/esp32s3/procpu".base]
+flash_regions = ["irom0_0_seg", "drom0_0_seg", "iram0_0_seg"]
+ram_regions = ["iram0_0_seg", "dram0_0_seg"]
+flash_max = 1048576
+ram_max = 131072
+flash_max_reason = "This limit is provisional and not a D-10 value. D-10 sets a flash limit at the largest image that leaves room for the bootloader, both image copies and the record. On the 16 MB flash of this board that value cannot be derived yet: the Phase 1 board has no flash map, no bootloader size and no record size (D-09). 1 MiB is a deliberately low ceiling for the empty application that flags growth early. It is replaced by the value derived from the flash map of Phase 2. The region names are an assumption (A6) confirmed by the first CI log; after that run apply the headroom rule of the file header."
+ram_max_reason = "Provisional: 128 KiB, a deliberately low ceiling because no flash map or measurement exists yet (D-09). The region names are an assumption (A6) confirmed by the first CI log. After that run apply the headroom rule: the measured size rounded up to the next KiB plus 25 percent."
+provisional = ["flash_max", "ram_max"]

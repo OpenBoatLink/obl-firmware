@@ -104,6 +104,7 @@ hand. Change a purpose in `layout.toml` and run `python tools/lint/gen_architect
 | `dts/bindings/board` | Binding of the obl_board node, the role list of a board. |
 | `tests/layout` | Shared helpers and guards of the tests that prove the layout check. |
 | `tests/layout/rules` | One test file per layout rule, each showing that the rule fires. |
+| `tools/footprint` | Flash and RAM size check of a board build against budgets.toml, with its tests. |
 | `tools/lint` | The layout check, its table (layout.toml), and the generator of the folder table in docs/architecture.md. |
 | `zephyr` | The Zephyr module description of this repository. |
 
