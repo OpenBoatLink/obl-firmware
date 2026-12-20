@@ -10,18 +10,25 @@ the folders below --root. It never writes a file and prints only paths
 relative to --root, written with forward slashes.
 
 Output line: <RULE> <path>[:<line>]: <message>
-Last line:   layout: ok (<n> folders, <m> files)   or   layout: <k> finding(s)
+Last line:   layout: ok (<n> folders, <m> files, <k> sources)   or   layout: <k> finding(s)
 
 Exit codes: 0 no finding, 1 findings, 2 the check cannot run (layout.toml
-missing, unreadable, invalid or without any folder, or Python older than
-3.11); exit 2 prints one line "F000 <reason>", so the check can never pass
-by checking nothing.
+missing, unreadable, invalid, without any folder or any component, a source
+file that is not valid UTF-8 or holds a NUL byte, or Python older than 3.11);
+exit 2 prints one line "F000 <reason>", so the check can never pass by
+checking nothing.
+
+Source files (.c and .h) are read as UTF-8 text, scanned for comments, strings
+and include lines, and checked against the component table of layout.toml.
+The scan is textual: conditional compilation is not evaluated.
 
 Python standard library only (Python 3.11 or newer for tomllib).
 """
 
 import argparse
 import os
+import posixpath
+import re
 import sys
 from pathlib import Path
 
@@ -38,23 +45,75 @@ PURPOSE_MAX = 160
 # guard of the tests compares it with the files in tests/layout/rules. A rule
 # is appended here in the same commit as its test file.
 RULES = [
-    ("F000", "The check cannot run: layout.toml is missing, unreadable, invalid or lists no folder (exit 2)."),
+    ("F000", "The check cannot run: layout.toml is missing, unreadable, invalid, lists no folder or no component, "
+             "or a source file cannot be read (exit 2)."),
+    ("F005", "lib/ and third_party/ include no Zephyr and no obl-core header."),
+    ("F008", "A quoted include stays in its folder; private headers are not named from outside."),
     ("F009", "Every folder that holds files is listed in layout.toml with a one-line purpose, "
              "and every listed folder exists and holds a file."),
 ]
+
+KINDS = ("plain", "driver", "bus", "service", "glue", "role", "app")
+LEVEL_MAX = 7
+NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+HEADER_NAME_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.+-]*\.h$")
+IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+COMPONENT_KEYS = frozenset(["name", "path", "level", "kind", "public_header", "may_include",
+                            "allow_obl_core", "obl_core_reason", "share_with"])
+SOURCE_EXTS = (".c", ".h")
+
+# Keys of [rules] with the values that apply when the table does not set them.
+RULE_DEFAULTS = {
+    "obl_core_prefixes": ["obl/"],
+    "zephyr_prefixes": ["zephyr/", "nrfx", "hal/"],
+    "zephyr_driver_prefixes": ["zephyr/drivers/"],
+    "public_dir": "include/oblfw",
+    "public_prefix": "oblfw/",
+    "heap_names": ["malloc", "calloc", "realloc", "free", "aligned_alloc", "k_malloc", "k_calloc", "k_free",
+                   "k_heap_alloc", "k_heap_aligned_alloc", "k_heap_free"],
+    "role_symbol_prefixes": ["CONFIG_OBLFW_ROLE_"],
+    "board_symbol_prefixes": ["CONFIG_BOARD_", "CONFIG_SOC_", "CONFIG_ARCH_"],
+    "non_component_roots": ["tests", "tools", "boards", "dts", "docs"],
+}
+# Keys of [boards]; the three paths are read by later rules as well.
+BOARD_DEFAULTS = {
+    "extra_names": [],
+    "soc_tokens": [],
+    "overlay_dirs": ["app/boards"],
+    "dts_roots": ["boards"],
+}
+
+# The headers of the C standard library: an angle include of one of these names is never
+# a private header of a component, even when a component folder holds a file of that name.
+C_LIBRARY_HEADERS = frozenset(
+    "assert.h complex.h ctype.h errno.h fenv.h float.h inttypes.h iso646.h limits.h locale.h math.h "
+    "setjmp.h signal.h stdalign.h stdarg.h stdatomic.h stdbit.h stdbool.h stdckdint.h stddef.h stdint.h "
+    "stdio.h stdlib.h stdnoreturn.h string.h tgmath.h threads.h time.h uchar.h wchar.h wctype.h".split())
 
 
 class LayoutAbort(Exception):
     """The check cannot run (exit 2)."""
 
 
+class Component:
+    """One [[component]] row of layout.toml after validation."""
+
+    __slots__ = ("name", "path", "level", "kind", "public_header", "may_include", "allow_obl_core",
+                 "obl_core_reason", "share_with")
+
+
 class Table:
     """The content of layout.toml after validation."""
 
-    def __init__(self, skip_names, skip_prefixes, folders):
+    def __init__(self, skip_names, skip_prefixes, folders, components, rules, boards):
         self.skip_names = skip_names
         self.skip_prefixes = skip_prefixes
         self.folders = folders  # list of (path, purpose), in file order
+        self.components = components  # list of Component, in file order
+        self.rules = rules  # [rules] with the defaults filled in
+        self.boards = boards  # [boards] with the defaults filled in
+        self.by_name = {c.name: c for c in components}
+        self.by_header = {c.public_header: c for c in components if c.public_header}
 
 
 # ------------------------------------------------------------------ table
@@ -131,7 +190,128 @@ def load_table(root):
         if not isinstance(purpose, str):
             raise LayoutAbort(f"{TOML_PATH}: [[folder]] purpose must be a string")
         folders.append((path, purpose))
-    return Table(skip_names, skip_prefixes, folders)
+
+    rules = _settings(data, "rules", RULE_DEFAULTS)
+    for key in ("public_dir", "public_prefix"):
+        if not rules[key]:
+            raise LayoutAbort(f"{TOML_PATH}: [rules] {key} must not be empty")
+    if not safe_rel(rules["public_dir"]) or rules["public_dir"] == ".":
+        raise LayoutAbort(f"{TOML_PATH}: [rules] public_dir is not a safe relative path")
+    if not rules["public_prefix"].endswith("/"):
+        raise LayoutAbort(f"{TOML_PATH}: [rules] public_prefix must end with a slash")
+    for key in ("obl_core_prefixes", "zephyr_prefixes", "zephyr_driver_prefixes", "role_symbol_prefixes",
+                "board_symbol_prefixes"):
+        if not rules[key] or not all(rules[key]):
+            raise LayoutAbort(f"{TOML_PATH}: [rules] {key} must list non-empty strings")
+    if not rules["heap_names"] or not all(IDENT_RE.match(n) for n in rules["heap_names"]):
+        raise LayoutAbort(f"{TOML_PATH}: [rules] heap_names must list identifiers")
+    if not all(safe_rel(p) and p != "." for p in rules["non_component_roots"]):
+        raise LayoutAbort(f"{TOML_PATH}: [rules] non_component_roots holds a path that is not a safe relative path")
+    boards = _settings(data, "boards", BOARD_DEFAULTS)
+    for key in ("overlay_dirs", "dts_roots"):
+        if not all(safe_rel(p) and p != "." for p in boards[key]):
+            raise LayoutAbort(f"{TOML_PATH}: [boards] {key} holds a path that is not a safe relative path")
+
+    components = _load_components(data)
+    return Table(skip_names, skip_prefixes, folders, components, rules, boards)
+
+
+def _settings(data, key, defaults):
+    """The table [key] of layout.toml: every key of defaults, from the file when it sets it."""
+    raw = data.get(key, {})
+    if not isinstance(raw, dict):
+        raise LayoutAbort(f"{TOML_PATH}: [{key}] must be a table")
+    out = {}
+    for name, default in defaults.items():
+        value = raw.get(name, default)
+        if isinstance(default, str):
+            if not isinstance(value, str):
+                raise LayoutAbort(f"{TOML_PATH}: [{key}] {name} must be a string")
+        elif not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise LayoutAbort(f"{TOML_PATH}: [{key}] {name} must be a list of strings")
+        out[name] = value
+    return out
+
+
+def _load_components(data):
+    """The [[component]] rows, validated; any violation makes the check exit 2."""
+    if not data.get("component"):
+        raise LayoutAbort(f"{TOML_PATH} lists no component")
+    rows = _tables(data, "component", "")
+    components = []
+    for index, row in enumerate(rows, 1):
+        where = f"[[component]] #{index}"
+        unknown = sorted(set(row) - COMPONENT_KEYS)
+        if unknown:
+            raise LayoutAbort(f"{TOML_PATH}: {where} has the unknown key {unknown[0]}")
+        c = Component()
+        c.name = _str(row, "name", where + " ")
+        if not NAME_RE.match(c.name):
+            raise LayoutAbort(f"{TOML_PATH}: {where} name must be lower-case letters, digits and underscore")
+        where = f"component {c.name}"
+        c.path = _str(row, "path", where + " ")
+        if not safe_rel(c.path) or c.path == ".":
+            raise LayoutAbort(f"{TOML_PATH}: {where} path is not a safe relative path below the root")
+        c.level = row.get("level")
+        if isinstance(c.level, bool) or not isinstance(c.level, int) or not 0 <= c.level <= LEVEL_MAX:
+            raise LayoutAbort(f"{TOML_PATH}: {where} level must be a whole number from 0 to {LEVEL_MAX}")
+        c.kind = _str(row, "kind", where + " ")
+        if c.kind not in KINDS:
+            raise LayoutAbort(f"{TOML_PATH}: {where} kind must be one of {', '.join(KINDS)}")
+        c.public_header = row.get("public_header", "")
+        if not isinstance(c.public_header, str) or (c.public_header and not HEADER_NAME_RE.match(c.public_header)):
+            raise LayoutAbort(f"{TOML_PATH}: {where} public_header must be empty or a header file name")
+        c.may_include = _optlist(row, "may_include", where)
+        c.share_with = _optlist(row, "share_with", where)
+        c.allow_obl_core = row.get("allow_obl_core", False)
+        if not isinstance(c.allow_obl_core, bool):
+            raise LayoutAbort(f"{TOML_PATH}: {where} allow_obl_core must be true or false")
+        c.obl_core_reason = row.get("obl_core_reason", "")
+        if not isinstance(c.obl_core_reason, str):
+            raise LayoutAbort(f"{TOML_PATH}: {where} obl_core_reason must be a string")
+        if c.allow_obl_core and c.kind not in ("glue", "role") and not c.obl_core_reason.strip():
+            raise LayoutAbort(f"{TOML_PATH}: {where} allows obl-core headers without a written obl_core_reason")
+        components.append(c)
+
+    by_name = {}
+    by_path = {}
+    by_header = {}
+    for c in components:
+        if c.name in by_name:
+            raise LayoutAbort(f"{TOML_PATH}: component name {c.name} is used twice")
+        if c.path in by_path:
+            raise LayoutAbort(f"{TOML_PATH}: components {by_path[c.path]} and {c.name} have the same path")
+        by_name[c.name] = c
+        by_path[c.path] = c.name
+        if c.public_header:
+            if c.public_header in by_header:
+                raise LayoutAbort(f"{TOML_PATH}: public header {c.public_header} is claimed by components "
+                                  f"{by_header[c.public_header]} and {c.name}")
+            by_header[c.public_header] = c.name
+    for c in components:
+        if c.may_include == ["*"]:
+            continue
+        if "*" in c.may_include:
+            raise LayoutAbort(f"{TOML_PATH}: component {c.name} mixes \"*\" with names in may_include")
+        for name in c.may_include:
+            other = by_name.get(name)
+            if other is None:
+                raise LayoutAbort(f"{TOML_PATH}: component {c.name} may_include names unknown component {name}")
+            if other.level > c.level:
+                raise LayoutAbort(f"{TOML_PATH}: component {c.name} (level {c.level}) may_include {name} "
+                                  f"of a higher level ({other.level})")
+    for c in components:
+        for name in c.share_with:
+            if name not in by_name:
+                raise LayoutAbort(f"{TOML_PATH}: component {c.name} share_with names unknown component {name}")
+    return components
+
+
+def _optlist(row, key, where):
+    value = row.get(key, [])
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise LayoutAbort(f"{TOML_PATH}: {where} {key} must be a list of strings")
+    return value
 
 
 # ------------------------------------------------------------------ walk
@@ -163,15 +343,289 @@ def walk_folders(root, scan):
     return found, nfiles
 
 
+# ------------------------------------------------------------------ sources
+
+def read_source(path, rel):
+    """Return the text of a source file: strict UTF-8, one leading byte order mark removed,
+    CRLF and lone CR turned into LF. A file that cannot be read, holds a NUL byte or is not
+    valid UTF-8 makes the check exit 2, so unreadable code is never counted as clean."""
+    try:
+        raw = Path(path).read_bytes()
+    except OSError:
+        raise LayoutAbort(f"{rel}: cannot be read")
+    if b"\x00" in raw:
+        raise LayoutAbort(f"{rel}: holds a NUL byte")
+    if raw.startswith(b"\xef\xbb\xbf"):
+        raw = raw[3:]
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise LayoutAbort(f"{rel}: is not valid UTF-8")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+CODE, LINE, BLOCK, STR, CHR = range(5)
+_SPLICE_RE = re.compile(r"\\[ \t]*\n")
+_DIRECTIVE_NAME_RE = re.compile(r"(include_next|include|import)(?![A-Za-z0-9_])")
+
+
+class Scan:
+    """The result of scan_text.
+
+    lines    the lines of the text as read (no line ending)
+    code     comments, string and character literals blanked, newlines kept
+    strs     comments blanked, string contents kept
+    line_at  for every character of code and strs, the line of the original text it came from
+    includes list of (line, form, operand); form is "angle", "quote" or "other" (a computed operand)
+
+    code and strs have the same length. Backslash-newline pairs are removed first, so a
+    token split over two lines is one token, and line_at still names the original line. A
+    block comment is one space, also when it spans lines.
+    """
+
+    __slots__ = ("lines", "code", "strs", "line_at", "includes")
+
+
+def _splice(text):
+    """Remove every backslash-newline pair; return (text, line number of each character)."""
+    chars = []
+    lines = []
+    line = 1
+    i = 0
+    n = len(text)
+    while i < n:
+        c = text[i]
+        if c == "\\":
+            m = _SPLICE_RE.match(text, i)
+            if m:
+                i = m.end()
+                line += 1
+                continue
+        chars.append(c)
+        lines.append(line)
+        if c == "\n":
+            line += 1
+        i += 1
+    return "".join(chars), lines
+
+
+def _skip_blank(t, j):
+    """Skip spaces, tabs and complete block comments from index j."""
+    n = len(t)
+    while j < n:
+        if t[j] in " \t\f\v":
+            j += 1
+        elif t.startswith("/*", j):
+            k = t.find("*/", j + 2)
+            if k < 0:
+                return n
+            j = k + 2
+        else:
+            break
+    return j
+
+
+def _read_include(t, i):
+    """For a directive start at index i return (form, operand, start, end) when it is an include
+    directive, else None. start and end bound the raw operand text including its delimiters;
+    for a computed operand they are equal."""
+    n = len(t)
+    if t[i] == "#":
+        j = i + 1
+    elif t.startswith("%:", i):
+        j = i + 2
+    else:
+        j = i + 3  # the trigraph for the number sign
+    j = _skip_blank(t, j)
+    m = _DIRECTIVE_NAME_RE.match(t, j)
+    if not m:
+        return None
+    j = _skip_blank(t, m.end())
+    if j < n and t[j] in "<\"":
+        close = ">" if t[j] == "<" else '"'
+        k = t.find(close, j + 1)
+        nl = t.find("\n", j + 1)
+        if k >= 0 and (nl < 0 or k < nl):
+            return ("angle" if t[j] == "<" else "quote", t[j + 1:k], j, k + 1)
+    end = t.find("\n", j)
+    end = n if end < 0 else end
+    rest = t[j:end]
+    for mark in ("//", "/*"):
+        cut = rest.find(mark)
+        if cut >= 0:
+            rest = rest[:cut]
+    return ("other", rest.strip(), j, j)
+
+
+def scan_text(text):
+    """Scan the text of a source file (line endings already LF) into a Scan."""
+    t, line_at = _splice(text)
+    n = len(t)
+    code = []
+    strs = []
+    includes = []
+    state = CODE
+    bol = True  # only blanks and comments since the start of the line
+    pending = None  # (start, end, form): an include operand that is read raw
+    i = 0
+    while i < n:
+        if pending is not None and i == pending[0]:
+            _start, end, form = pending
+            raw = t[i:end]
+            blank = raw[0] + " " * (len(raw) - 2) + raw[-1]
+            code.append(blank)
+            strs.append(raw)
+            i = end
+            pending = None
+            continue
+        c = t[i]
+        nxt = t[i + 1] if i + 1 < n else ""
+        if state == CODE:
+            if c == "/" and nxt == "/":
+                state = LINE
+                code.append("  ")
+                strs.append("  ")
+                i += 2
+            elif c == "/" and nxt == "*":
+                state = BLOCK
+                code.append("  ")
+                strs.append("  ")
+                i += 2
+            elif c == '"' or c == "'":
+                state = STR if c == '"' else CHR
+                bol = False
+                code.append(c)
+                strs.append(c)
+                i += 1
+            elif c == "\n":
+                bol = True
+                code.append(c)
+                strs.append(c)
+                i += 1
+            elif c in " \t\f\v":
+                code.append(c)
+                strs.append(c)
+                i += 1
+            else:
+                if bol and (c == "#" or t.startswith("%:", i) or t.startswith("??=", i)):
+                    found = _read_include(t, i)
+                    if found is not None:
+                        form, operand, start, end = found
+                        includes.append((line_at[i], form, operand))
+                        if form != "other":
+                            pending = (start, end, form)
+                bol = False
+                code.append(c)
+                strs.append(c)
+                i += 1
+        elif state == LINE:
+            if c == "\n":
+                state = CODE
+                bol = True
+                code.append(c)
+                strs.append(c)
+            else:
+                code.append(" ")
+                strs.append(" ")
+            i += 1
+        elif state == BLOCK:
+            if c == "*" and nxt == "/":
+                state = CODE
+                code.append("  ")
+                strs.append("  ")
+                i += 2
+            else:
+                code.append(" ")
+                strs.append(" ")
+                i += 1
+        else:  # STR or CHR
+            quote = '"' if state == STR else "'"
+            if c == "\\" and nxt and nxt != "\n":
+                code.append("  ")
+                strs.append(c + nxt)
+                i += 2
+            elif c == quote:
+                state = CODE
+                code.append(c)
+                strs.append(c)
+                i += 1
+            elif c == "\n":  # an unterminated literal ends at the line break
+                state = CODE
+                bol = True
+                code.append(c)
+                strs.append(c)
+                i += 1
+            else:
+                code.append(" ")
+                strs.append(c)
+                i += 1
+    scan = Scan()
+    scan.lines = text.split("\n")
+    scan.code = "".join(code)
+    scan.strs = "".join(strs)
+    scan.line_at = line_at
+    scan.includes = includes
+    return scan
+
+
+def _inside(path, folder):
+    return path == folder or path.startswith(folder + "/")
+
+
+def owner_of(table, rel):
+    """The component that owns the file rel: for a header directly in public_dir the component
+    whose public_header is the file name, else the one with the longest path that holds the file.
+    None when no component owns it."""
+    public_dir = table.rules["public_dir"]
+    if posixpath.dirname(rel) == public_dir:
+        return table.by_header.get(posixpath.basename(rel))
+    best = None
+    for c in table.components:
+        if _inside(rel, c.path) and (best is None or len(c.path) > len(best.path)):
+            best = c
+    return best
+
+
+def iter_sources(root, table):
+    """Yield (rel, component) for every .c and .h file that is to be scanned, sorted by path.
+    component is None for a file that no component owns and that does not lie below one of
+    non_component_roots (the caller reports it)."""
+    found = []
+    roots = table.rules["non_component_roots"]
+    for dirpath, dirnames, filenames in os.walk(Path(root), topdown=True):
+        dirnames[:] = sorted(d for d in dirnames if not _skipped(d, table))
+        here = Path(dirpath)
+        for name in sorted(filenames):
+            if not name.endswith(SOURCE_EXTS):
+                continue
+            full = here / name
+            if not full.is_file() or full.is_symlink():
+                continue
+            rel = full.relative_to(root).as_posix()
+            comp = owner_of(table, rel)
+            if comp is None and any(_inside(rel, r) for r in roots):
+                continue
+            found.append((rel, comp))
+    found.sort(key=lambda item: item[0])
+    return found
+
+
 # ------------------------------------------------------------------ rules
+
+def _starts(operand, prefixes):
+    return any(operand.startswith(p) for p in prefixes)
+
 
 class Layout:
     def __init__(self, root, table):
         self.root = Path(root)
         self.table = table
+        self.rules = table.rules
         self.findings = []
         self.nfolders = 0
         self.nfiles = 0
+        self.nsources = 0
+        self._listing = {}
 
     def add(self, rule, path, msg, line=0):
         self.findings.append((rule, path, line, msg))
@@ -180,6 +634,17 @@ class Layout:
         existing, self.nfiles = walk_folders(self.root, self.table)
         self.nfolders = len(existing)
         self.check_folders(existing)
+        self.check_components()
+        sources = iter_sources(self.root, self.table)
+        self.nsources = len(sources)
+        public_dir = self.rules["public_dir"]
+        # headers inside a component folder: the candidates for "private header named from outside"
+        self.private_headers = [(rel, comp) for rel, comp in sources
+                                if comp is not None and rel.endswith(".h") and posixpath.dirname(rel) != public_dir]
+        for rel, comp in sources:
+            text = read_source(self.root / rel, rel)
+            scan = scan_text(text)
+            self.check_file(rel, comp, scan)
 
     def check_folders(self, existing):
         """F009, in both directions."""
@@ -196,6 +661,116 @@ class Layout:
                 self.add("F009", path, "purpose is missing or not one line")
         for path in sorted(existing - seen):
             self.add("F009", path, f"folder holds files but is not listed in {TOML_PATH}")
+
+    def check_components(self):
+        """F009: a component whose folder does not exist."""
+        for c in self.table.components:
+            if not (self.root / c.path).is_dir():
+                self.add("F009", c.path, f"folder of component {c.name} does not exist")
+
+    # ---- one source file
+
+    def check_file(self, rel, comp, scan):
+        if comp is None:
+            if posixpath.dirname(rel) == self.rules["public_dir"]:
+                self.add("F001", rel, "public header is not claimed by any component")
+            else:
+                self.add("F001", rel, f"source file belongs to no component of {TOML_PATH}")
+        for line, form, _operand in scan.includes:
+            if form == "other":
+                self.add("F001", rel, "include target is not a literal path", line)
+        self.rule_F005(rel, comp, scan)
+        self.rule_F008(rel, comp, scan)
+
+    def rule_F005(self, rel, comp, scan):
+        if comp is None or comp.kind != "plain":
+            return
+        prefixes = self.rules["zephyr_prefixes"] + self.rules["obl_core_prefixes"]
+        for line, form, operand in scan.includes:
+            if form == "angle" and _starts(operand, prefixes):
+                self.add("F005", rel, f"plain C code includes {operand}", line)
+
+    # ---- F008
+
+    def exists_exact(self, rel):
+        """True when rel (a normalised path below the root) is a file whose every name matches in
+        letter case, so the answer is the same on every file system."""
+        if rel.startswith("../") or rel == ".." or rel.startswith("/"):
+            return False
+        folder = ""
+        parts = rel.split("/")
+        for index, part in enumerate(parts):
+            names = self._listing.get(folder)
+            if names is None:
+                try:
+                    names = {entry.name: entry.is_dir() for entry in os.scandir(self.root / folder if folder else self.root)}
+                except OSError:
+                    names = {}
+                self._listing[folder] = names
+            if part not in names:
+                return False
+            last = index == len(parts) - 1
+            if last:
+                return not names[part]
+            if not names[part]:
+                return False
+            folder = f"{folder}/{part}" if folder else part
+        return False
+
+    def reachable(self, comp, target):
+        """True when the file target lies in the folder of comp or of a component in its share_with."""
+        if _inside(target, comp.path):
+            return True
+        return any(_inside(target, self.table.by_name[name].path) for name in comp.share_with)
+
+    def rule_F008(self, rel, comp, scan):
+        if comp is None:
+            return
+        in_public = posixpath.dirname(rel) == self.rules["public_dir"]
+        for line, form, operand in scan.includes:
+            if form == "quote":
+                message = self.quoted_problem(rel, comp, operand, in_public)
+                if message:
+                    self.add("F008", rel, f'quoted include "{operand}" {message}', line)
+            elif form == "angle":
+                owner = self.private_owner(comp, operand)
+                if owner is not None:
+                    self.add("F008", rel, f"private header {operand} of component {owner.name} named from outside", line)
+
+    def quoted_problem(self, rel, comp, operand, in_public):
+        """The end of the F008 message for a quoted include, or "" when it is allowed."""
+        leaves = f"leaves the folder of component {comp.name}"
+        if in_public:
+            return leaves  # a public header names other headers with angle brackets
+        if not operand or "\\" in operand or operand.startswith("/") or (len(operand) > 1 and operand[1] == ":"):
+            return "does not resolve"
+        file_dir = posixpath.dirname(rel)
+        candidates = [posixpath.normpath(posixpath.join(file_dir, operand)),
+                      posixpath.normpath(posixpath.join(comp.path, operand))]
+        for target in candidates:
+            if self.exists_exact(target):
+                return "" if self.reachable(comp, target) else leaves
+        from_root = posixpath.normpath(operand)
+        if self.exists_exact(from_root) and not self.reachable(comp, from_root):
+            return leaves
+        if ".." in operand.split("/") and not all(self.reachable(comp, t) for t in candidates):
+            return leaves
+        return "does not resolve"
+
+    def private_owner(self, comp, operand):
+        """The component whose private header an angle include names from outside, or None."""
+        rules = self.rules
+        if (operand in C_LIBRARY_HEADERS or _starts(operand, [rules["public_prefix"]] + rules["obl_core_prefixes"]
+                                                    + rules["zephyr_prefixes"])):
+            return None
+        matches = [(rel, owner) for rel, owner in self.private_headers
+                   if rel == operand or rel.endswith("/" + operand)]
+        if not matches:
+            return None
+        allowed = {comp.name} | set(comp.share_with)
+        if any(owner.name in allowed for _rel, owner in matches):
+            return None
+        return matches[0][1]
 
 
 # ------------------------------------------------------------------ main
@@ -217,13 +792,13 @@ def main(argv=None):
     except LayoutAbort as exc:
         print(f"F000 {exc}")
         return 2
-    for rule, path, line, msg in sorted(check.findings):
+    for rule, path, line, msg in sorted(set(check.findings)):
         where = f"{path}:{line}" if line else path
         print(f"{rule} {where}: {msg}")
     if check.findings:
-        print(f"layout: {len(check.findings)} finding(s)")
+        print(f"layout: {len(set(check.findings))} finding(s)")
         return 1
-    print(f"layout: ok ({check.nfolders} folders, {check.nfiles} files)")
+    print(f"layout: ok ({check.nfolders} folders, {check.nfiles} files, {check.nsources} sources)")
     return 0
 
 

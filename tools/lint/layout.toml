@@ -5,6 +5,11 @@
 # the folders it creates in the same commit as their files. The purpose of
 # each folder is one line (at most 160 characters, no "|" character) and is
 # written into docs/architecture.md by tools/lint/gen_architecture.py.
+#
+# It also holds the component table ([[component]] rows, at the end), the
+# settings of the source rules ([rules]) and the board names ([boards]). A
+# component or an allowance is never added without a written reason in this
+# file.
 
 schema_version = 1
 
@@ -61,3 +66,56 @@ purpose = "Binding of the obl_board node, the role list of a board."
 [[folder]]
 path = "boards/lilygo/t_beam_1w"
 purpose = "The T-Beam 1W board, ESP32-S3, minimal in Phase 1: chip, flash, console, one LED and the obl_board node."
+
+# ---------------------------------------------------------------- settings
+
+[rules]
+# Header prefixes (angle includes). obl-core headers start with obl/; the
+# Zephyr and hardware-library headers start with one of the Zephyr prefixes.
+obl_core_prefixes = ["obl/"]
+zephyr_prefixes = ["zephyr/", "nrfx", "hal/"]
+# Zephyr driver headers, which roles must not include (F007).
+zephyr_driver_prefixes = ["zephyr/drivers/"]
+# Public headers of the components live here and are included as <oblfw/x.h>.
+public_dir = "include/oblfw"
+public_prefix = "oblfw/"
+# F012: the names of the heap functions. The rule text names malloc,
+# k_malloc, k_heap_alloc and free; the other names close the obvious gaps of
+# the C library and of the Zephyr kernel heaps.
+heap_names = ["malloc", "calloc", "realloc", "free", "aligned_alloc", "k_malloc", "k_calloc", "k_free", "k_heap_alloc", "k_heap_aligned_alloc", "k_heap_free"]
+# F004: a preprocessor condition on a symbol with one of these prefixes is refused.
+role_symbol_prefixes = ["CONFIG_OBLFW_ROLE_"]
+# F003: these Kconfig symbols name a board, a chip or an architecture.
+board_symbol_prefixes = ["CONFIG_BOARD_", "CONFIG_SOC_", "CONFIG_ARCH_"]
+# Source files below these folders are not scanned (they are not firmware components),
+# unless a component row owns them.
+non_component_roots = ["tests", "tools", "boards", "dts", "docs"]
+
+[boards]
+# F002: the board names come from boards/, from the overlay names in app/boards
+# and from this short list. The derived names follow the tree; the list holds
+# the boards of the first phases so that a board name is refused in shared code
+# before its folder exists. A name must have at least four characters.
+extra_names = []
+# Trailing tokens of an overlay file name that name the chip or the build target,
+# not the board: wio_tracker_l1_nrf52840 is the board wio_tracker_l1.
+soc_tokens = ["nrf52840", "esp32s3", "procpu", "appcpu", "native", "64", "32"]
+
+# -------------------------------------------------------------- components
+# One row per component: name (lower case), path (a folder that exists), level
+# (0 to 7, ARCHITECTURE section 3), kind (plain, driver, bus, service, glue, role
+# or app), public_header (a file name below include/oblfw or empty), may_include
+# (component names of the same or a lower level, or "*"), allow_obl_core and
+# share_with (components whose folders a quoted include may reach). Rows are
+# added together with the folder that they name.
+
+[[component]]
+name = "app"
+path = "app"
+level = 7
+kind = "app"
+public_header = ""
+may_include = ["*"]
+allow_obl_core = true
+obl_core_reason = "Phase 1 only: the application prints the library version through obl/base.h. The allowance is removed when subsys/caps provides the version in Phase 5."
+share_with = []

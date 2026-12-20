@@ -7,7 +7,10 @@ and checks the exit code and the rule line. Names in this module are used by
 the rule tests of later changes, so keep them.
 """
 
+import copy
+import importlib.util
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -29,7 +32,72 @@ GOOD_FOLDERS = [
     (".", "Repository root."),
     ("docs", "Architecture text."),
     ("tools/lint", "The layout check and its table."),
+    ("include/oblfw", "Public headers, one per component."),
+    ("lib/frame", "Plain C: framing."),
+    ("drivers/radio/common", "Radio driver interface and shared code."),
+    ("drivers/radio/chipx", "Radio driver of one chip family."),
+    ("subsys/bus", "Event bus."),
+    ("subsys/svc_a", "Service A."),
+    ("subsys/svc_b", "Service B."),
+    ("subsys/engine", "The engine, glue to the core library."),
+    ("roles/x", "Role x."),
+    ("roles/y", "Role y."),
+    ("app", "The application."),
 ]
+
+APP_REASON = "The application prints the library version through obl/base.h in Phase 1."
+
+
+def component(name, path, level, kind, public_header="", may_include=(), allow_obl_core=False,
+              obl_core_reason=None, share_with=()):
+    """One [[component]] row as a dict, keys in the order of the contract."""
+    row = {"name": name, "path": path, "level": level, "kind": kind, "public_header": public_header,
+           "may_include": list(may_include), "allow_obl_core": allow_obl_core}
+    if obl_core_reason is not None:
+        row["obl_core_reason"] = obl_core_reason
+    row["share_with"] = list(share_with)
+    return row
+
+
+# The small, realistic component set of the clean tree (levels of ARCHITECTURE section 3).
+GOOD_COMPONENTS = [
+    component("lib_frame", "lib/frame", 0, "plain", "frame.h"),
+    component("radio_common", "drivers/radio/common", 1, "driver", "radio.h"),
+    component("radio_chipx", "drivers/radio/chipx", 1, "driver", "", ["radio_common", "lib_frame"],
+              share_with=["radio_common"]),
+    component("bus", "subsys/bus", 2, "bus", "bus.h", ["lib_frame"]),
+    component("svc_a", "subsys/svc_a", 3, "service", "svc_a.h", ["bus", "lib_frame", "radio_common"]),
+    component("svc_b", "subsys/svc_b", 3, "service", "svc_b.h", ["bus"]),
+    component("engine", "subsys/engine", 4, "glue", "engine.h", ["bus", "svc_a", "svc_b", "radio_common"],
+              allow_obl_core=True),
+    component("role_x", "roles/x", 6, "role", "", ["engine", "bus", "svc_a"], allow_obl_core=True),
+    component("role_y", "roles/y", 6, "role", "", ["engine", "bus", "svc_a"], allow_obl_core=True),
+    component("app", "app", 7, "app", "", ["*"], allow_obl_core=True, obl_core_reason=APP_REASON),
+]
+
+# A source file of the clean tree: first line is the SPDX tag, then the body of this table.
+# Public headers sit in include/oblfw/ and carry no include of their own.
+GOOD_SOURCES = {
+    "lib/frame/frame.c": "#include <stdint.h>\n#include <oblfw/frame.h>\n\nint oblfw_frame_ok(void) { return 1; }\n",
+    "drivers/radio/common/radio_common.c": "#include <oblfw/radio.h>\n\nint oblfw_radio_ok(void) { return 1; }\n",
+    "drivers/radio/common/radio_priv.h": "#define OBLFW_RADIO_PRIV 1\n",
+    "drivers/radio/chipx/chipx.c": ("#include <zephyr/kernel.h>\n#include <oblfw/radio.h>\n#include <oblfw/frame.h>\n"
+                                    '#include "../common/radio_priv.h"\n\nint oblfw_chipx_ok(void) { return 1; }\n'),
+    "subsys/bus/bus.c": "#include <zephyr/kernel.h>\n#include <oblfw/bus.h>\n#include <oblfw/frame.h>\n\nint oblfw_bus_ok(void) { return 1; }\n",
+    "subsys/svc_a/svc_a.c": ("#include <oblfw/svc_a.h>\n#include <oblfw/bus.h>\n#include <oblfw/radio.h>\n\n"
+                             "int oblfw_svc_a_ok(void) { return 1; }\n"),
+    "subsys/svc_b/svc_b.c": "#include <oblfw/svc_b.h>\n#include <oblfw/bus.h>\n\nint oblfw_svc_b_ok(void) { return 1; }\n",
+    "subsys/engine/engine.c": ("#include <obl/base.h>\n#include <oblfw/engine.h>\n#include <oblfw/bus.h>\n"
+                               "#include <oblfw/svc_a.h>\n#include <oblfw/svc_b.h>\n\nint oblfw_engine_ok(void) { return 1; }\n"),
+    "roles/x/role_x.c": "#include <obl/base.h>\n#include <oblfw/engine.h>\n#include <oblfw/bus.h>\n\nint oblfw_role_x_ok(void) { return 1; }\n",
+    "roles/y/role_y.c": "#include <obl/base.h>\n#include <oblfw/engine.h>\n#include <oblfw/svc_a.h>\n\nint oblfw_role_y_ok(void) { return 1; }\n",
+    "app/main.c": "#include <zephyr/sys/printk.h>\n#include <obl/base.h>\n\nint main(void) { return 0; }\n",
+}
+GOOD_HEADERS = ["frame.h", "radio.h", "bus.h", "svc_a.h", "svc_b.h", "engine.h"]
+
+# The short list of board names and the trailing tokens of an overlay file stem in the clean tree.
+GOOD_BOARD_NAMES = ["native_sim", "wio_tracker_l1", "t_beam_1w", "rak4631"]
+GOOD_SOC_TOKENS = ["nrf52840", "esp32s3", "procpu", "appcpu", "native", "64", "32"]
 
 MARKER_BEGIN = "<!-- BEGIN GENERATED: folders (tools/lint/gen_architecture.py) -->"
 MARKER_END = "<!-- END GENERATED: folders -->"
@@ -51,8 +119,26 @@ def put_source(root, rel, body):
     put(root, rel, head + body)
 
 
-def render_layout_toml(folders, extra=""):
-    """Return the text of a layout.toml for (path, purpose) pairs, then extra."""
+def _toml_value(value):
+    """TOML text of a bool, int, string or list of strings."""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, (list, tuple)):
+        return "[" + ", ".join(_toml_value(v) for v in value) + "]"
+    return '"%s"' % str(value).replace("\\", "\\\\").replace('"', '\\"')
+
+
+def render_layout_toml(folders, components=None, extra="", boards=None):
+    """Return the text of a layout.toml: folder rows, [rules], [boards], component rows, then extra.
+
+    components is a list of dicts (see component()); the default is the one app component.
+    boards is the short list of board names (default GOOD_BOARD_NAMES).
+    """
+    if components is None:
+        components = [component("app", "app", 7, "app", "", ["*"], True, APP_REASON)]
+    names = GOOD_BOARD_NAMES if boards is None else boards
     out = ["# %s\n" % SPDX,
            "schema_version = 1\n",
            "\n[scan]\n",
@@ -60,6 +146,14 @@ def render_layout_toml(folders, extra=""):
            'skip_prefixes = ["build-", "twister-out"]\n']
     for path, purpose in folders:
         out.append('\n[[folder]]\npath = "%s"\npurpose = "%s"\n' % (path, purpose))
+    out.append('\n[rules]\n')
+    out.append('heap_names = ["malloc", "calloc", "realloc", "free", "aligned_alloc", "k_malloc", "k_calloc", '
+               '"k_free", "k_heap_alloc", "k_heap_aligned_alloc", "k_heap_free"]\n')
+    out.append('\n[boards]\nextra_names = %s\nsoc_tokens = %s\n' % (_toml_value(names), _toml_value(GOOD_SOC_TOKENS)))
+    for row in components:
+        out.append("\n[[component]]\n")
+        for key, value in row.items():
+            out.append("%s = %s\n" % (key, _toml_value(value)))
     out.append(extra)
     return "".join(out)
 
@@ -85,7 +179,28 @@ def build_good_tree(root):
     """Create a tree that the layout check and the generator accept."""
     put(root, "README.md", "# Fixture\n")
     put(root, "docs/architecture.md", render_architecture(GOOD_FOLDERS))
-    put(root, "tools/lint/layout.toml", render_layout_toml(GOOD_FOLDERS))
+    put(root, "tools/lint/layout.toml", render_layout_toml(GOOD_FOLDERS, GOOD_COMPONENTS))
+    for name in GOOD_HEADERS:
+        guard = "OBLFW_%s" % name.upper().replace(".", "_")
+        put_source(root, "include/oblfw/" + name, "#ifndef %s\n#define %s\n#endif\n" % (guard, guard))
+    for rel, body in GOOD_SOURCES.items():
+        put_source(root, rel, body)
+
+
+def put_c(root, rel, body):
+    """Write a C file: line 1 is the SPDX comment, body starts on line 2 (body line N is file line N + 1)."""
+    put_source(root, rel, body)
+
+
+def load_layout_module():
+    """Import tools/lint/layout.py as a module (for tests of the scanner and the readers)."""
+    spec = importlib.util.spec_from_file_location("oblfw_layout_under_test", str(LAYOUT_PY))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+FINDING_RE = re.compile(r"^(F[0-9]{3}) ")
 
 
 def run_tool(script, root, *args):
@@ -118,6 +233,10 @@ class LayoutCase(unittest.TestCase):
         self.tree = Path(self._tmp.name)
         self.assertFalse(inside(self.tree, REPO), "temporary tree must be outside the repository")
         build_good_tree(self.tree)
+        self.folders = list(GOOD_FOLDERS)
+        self.components = copy.deepcopy(GOOD_COMPONENTS)
+        self.board_names = list(GOOD_BOARD_NAMES)
+        self.extra = ""
 
     def run_check(self, tree=None):
         return run_layout(tree or self.tree)
@@ -128,6 +247,22 @@ class LayoutCase(unittest.TestCase):
         new = fn(text)
         self.assertNotEqual(text, new, "mutation of %s changed nothing" % rel)
         path.write_bytes(new.encode("utf-8"))
+
+    def comp(self, name):
+        """The dict of the component row called name (change it, then call write_table)."""
+        for row in self.components:
+            if row["name"] == name:
+                return row
+        raise KeyError(name)
+
+    def add_folder(self, path, purpose="Extra folder."):
+        """List a folder in the table (call write_table afterwards)."""
+        self.folders.append((path, purpose))
+
+    def write_table(self):
+        """Write layout.toml again from self.folders, self.components, self.board_names and self.extra."""
+        put(self.tree, "tools/lint/layout.toml",
+            render_layout_toml(self.folders, self.components, self.extra, self.board_names))
 
     def _assert_no_absolute_path(self, out):
         self.assertNotIn(str(self.tree), out, "output holds the absolute path of the tree")
@@ -145,6 +280,37 @@ class LayoutCase(unittest.TestCase):
         self.assertTrue(out.splitlines()[-1].endswith("finding(s)"), out)
         self._assert_no_absolute_path(out)
         return lines[0]
+
+    def expect_at(self, rule, path, line):
+        """Exit code 1 and a finding line that starts with '<rule> <path>:<line>:'; return that line."""
+        code, out = self.run_check()
+        self.assertEqual(code, 1, out)
+        prefix = "%s %s:%d:" % (rule, path, line)
+        lines = [ln for ln in out.splitlines() if ln.startswith(prefix)]
+        self.assertTrue(lines, "no line starting '%s' in output:\n%s" % (prefix, out))
+        self.assertTrue(out.splitlines()[-1].endswith("finding(s)"), out)
+        self._assert_no_absolute_path(out)
+        return lines[0]
+
+    def expect_only(self, rule, path, line=None):
+        """Exactly one finding line in the whole output, of the rule, for the path (and line)."""
+        code, out = self.run_check()
+        self.assertEqual(code, 1, out)
+        found = [ln for ln in out.splitlines() if FINDING_RE.match(ln)]
+        self.assertEqual(len(found), 1, out)
+        want = "%s %s:%d:" % (rule, path, line) if line is not None else "%s %s" % (rule, path)
+        self.assertTrue(found[0].startswith(want), out)
+        self._assert_no_absolute_path(out)
+        return found[0]
+
+    def expect_cannot_run(self):
+        """Exit code 2 and exactly one F000 line; return the output."""
+        code, out = self.run_check()
+        self.assertEqual(code, 2, out)
+        self.assertTrue(out.splitlines()[0].startswith("F000 "), out)
+        self.assertEqual(len(out.splitlines()), 1, out)
+        self._assert_no_absolute_path(out)
+        return out
 
     def expect_clean(self):
         code, out = self.run_check()
