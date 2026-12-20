@@ -4,9 +4,17 @@ obl-firmware is the firmware of every [OpenBoatLink (OBL)](https://github.com/Op
 
 ## Status
 
-The planning is done (20 December 2026). No firmware code exists yet.
+Phase 1 of 11 is written (20 December 2026): the structure, the automatic checks and CI. No device code exists yet.
 
-Phase 1 of 11 comes next. It builds the folder structure, the version pins, the automatic checks and CI, so that all later code is organised from the first commit. The folders `boards/`, `drivers/`, `lib/` and `src/` that exist today are placeholders of an earlier layout; Phase 1 replaces them.
+What exists today:
+
+- the west manifest `west.yml`, which pins Zephyr v4.5.1 and `obl-core` to exact commits, and the Zephyr module description of this repository;
+- an empty application in `app/` that prints three version numbers (the firmware, the `obl-core` library and the specification it is built for) and does nothing else;
+- a minimal board definition for the T-Beam 1W (chip, flash, serial console, one LED);
+- the layout check (`tools/lint/layout.py`, rules F001 to F017), the size check (`tools/footprint/measure.py`), the manifest check and the setup check, each with tests;
+- the CI workflow `.github/workflows/ci.yml` and the dev container `.devcontainer/devcontainer.json`.
+
+The CI workflow has been checked as text on the development machine only; it has not run yet, so the builds on Zephyr v4.5.1 for the three targets are unconfirmed until its first run.
 
 ## Devices
 
@@ -25,8 +33,8 @@ One application serves all devices. The role is chosen on the device, among the 
 | Board | Chip | Radio | Notes |
 |---|---|---|---|
 | Seeed Wio Tracker L1, OLED and e-ink | nRF52840 | SX1262 | Zephyr's own board, extended here; the GNSS time pulse is added with one wire |
-| RAKwireless RAK4631 | nRF52840 | SX1262 | Zephyr's own board; built in CI, not tested on hardware |
-| LilyGo T-Beam 1W with LR2021 | ESP32-S3 | LR2021 with power amplifier | Board definition in this repository |
+| RAKwireless RAK4631 | nRF52840 | SX1262 | Zephyr's own board; built in CI from Phase 2, not tested on hardware |
+| LilyGo T-Beam 1W with LR2021 | ESP32-S3 | LR2021 with power amplifier | Board definition in this repository; minimal in Phase 1 (chip, flash, serial console, one LED) |
 | `native_sim` | PC | simulated | Tests without hardware |
 
 The board's hardware decides which roles it may play: a time pulse, a power amplifier, a USB link and enough flash.
@@ -38,7 +46,7 @@ The board's hardware decides which roles it may play: a time pulse, a power ampl
 - **Own radio drivers.** Zephyr's LoRa interface cannot send at an exact time or time-stamp a received packet, and it has no LR2021 driver. The drivers in this repository are built around Semtech's own command layers.
 - **Own bootloader.** Every device runs this project's MCUboot build. It starts only signed images and returns to the old image when a new one does not confirm itself. An update starts only on a command from the phone and never while the boat is racing.
 
-## Folders (planned)
+## Folders
 
 | Folder | Purpose |
 |---|---|
@@ -53,11 +61,59 @@ The board's hardware decides which roles it may play: a time pulse, a power ampl
 | `tests/` | Unit, contract, scenario and hardware tests, and tests of the layout check |
 | `tools/` | The layout check and the size check |
 
+This is the target tree. The folders that exist today, and the purpose of each, are generated into [docs/architecture.md](docs/architecture.md) from `tools/lint/layout.toml`; a folder appears in the repository when the code that fills it is written.
+
 Each folder may use only the folders below it. A script checks this on every commit, and every build reports its flash and RAM use per board and role and fails above its budget. The full structure is in [.planning/ARCHITECTURE.md](.planning/ARCHITECTURE.md).
 
 ## Build
 
-The build instructions come with Phase 1. The workspace will be set up with Zephyr's `west` tool, with Zephyr v4.5.1 and `obl-core` pinned to exact versions in `west.yml`.
+Board builds and flashing run directly on your PC, on any operating system, with Zephyr SDK 1.0.1. Only `native_sim` and the tests need Linux or the container: `.devcontainer/` describes a container with the same image as CI (on Linux it is optional), so the PC and CI have the same versions.
+
+Install `west` first (`pip install west`; the check tools need Python 3.11 or newer and use the standard library only). Then set up the workspace:
+
+<!-- BEGIN SETUP -->
+```sh
+west init -m https://github.com/OpenBoatLink/obl-firmware --mr dev ws
+cd ws
+west update
+west packages pip --install
+west sdk install --version 1.0.1
+```
+<!-- END SETUP -->
+
+`west update` fetches every pinned source: Zephyr v4.5.1, the allow-listed Zephyr modules and `obl-core`, each at the exact commit named in `west.yml`. The repository itself lies in `ws/obl-firmware`.
+
+CI runs the same steps. Where it differs, it says so: it has the checkout already, so it uses `west init -l` instead of `west init -m`, and the container image carries the Python requirements and the SDK, so it has no pip and no SDK step. `tools/lint/setup_check.py` fails when the README, the workflow and the container description drift apart.
+
+Build the application for a target, from the folder `ws`:
+
+```sh
+west build -p always -b wio_tracker_l1/nrf52840 obl-firmware/app
+west build -p always -b t_beam_1w/esp32s3/procpu obl-firmware/app
+west build -p always -b native_sim/native/64 obl-firmware/app
+```
+
+`native_sim` runs on Linux or in the container: `build/zephyr/zephyr.exe` prints one line that starts with `oblfw` and holds the firmware version, the `obl-core` version and the specification version (0.7.1), then idles; stop it with Ctrl-C.
+
+The size check reads the build log of a board and fails above the limit of that board in `tools/footprint/budgets.toml`:
+
+```sh
+west build -p always -b wio_tracker_l1/nrf52840 obl-firmware/app > build.log 2>&1
+python obl-firmware/tools/footprint/measure.py --log build.log --board wio_tracker_l1/nrf52840
+```
+
+The checks run from the repository folder `ws/obl-firmware`:
+
+```sh
+python tools/lint/layout.py
+python tools/lint/gen_architecture.py --check
+python tools/lint/manifest_check.py
+python tools/lint/setup_check.py
+python -m unittest discover -s tests/layout -t tests/layout
+python -m unittest discover -s tools/footprint -t tools/footprint
+```
+
+After `west update`, `python tools/lint/manifest_check.py --workspace ..` also compares every fetched project with its pin in `west.yml`.
 
 ## Planning
 
