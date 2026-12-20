@@ -1,23 +1,11 @@
 ---
 phase: 01-structure-and-checks
 verified: 2026-12-20T15:00:00Z
-status: gaps_found
-score: 5/11 must-haves verified
+status: human_needed
+score: 6/11 must-haves verified (5 wait for the first CI run; the F017 gap is closed)
 behavior_unverified: 5
 overrides_applied: 0
-gaps:
-  - truth: "F017 requires in every board overlay and board dts a node LABELLED obl_board that uses compatible obl,board (plan 01-06 must-have, layout.toml contract of F017)"
-    status: failed
-    reason: "F017 also accepts a node whose NAME is obl_board and that has no label. Reproduced on a fixture tree: an overlay with `/ { obl_board { compatible = \"obl,board\"; role-boat; }; };` gives `layout: ok`. The test test_F017_clean_tree_node_name_form asserts that wrong behaviour as correct. All Kconfig defaults that Phase 5 derives from the node use DT_NODELABEL / dt_nodelabel_bool_prop, which find labels only, so such a board would pass the check and silently get every role symbol = n."
-    artifacts:
-      - path: "tools/lint/layout.py"
-        issue: "node_re in the F017 code (review: line 1448) accepts `obl_board {` as well as `obl_board:`"
-      - path: "tests/layout/rules/test_F017_board_node.py"
-        issue: "test_F017_clean_tree_node_name_form expects expect_clean(); it must expect an F017 finding"
-      - path: "tests/layout/_fixtures.py"
-        issue: "board_node(label=False) is used as a clean fixture in one test; it should only be the negative fixture"
-    missing:
-      - "Require the colon after the label in node_re, drop the `{` alternative, and make the test for the name-only form expect `F017 ... board file has no obl_board node`"
+gaps: []
 deferred: []
 behavior_unverified_items:
   - truth: "SC1: one west command sets up the workspace, and CI fails when the manifest drifts"
@@ -44,9 +32,6 @@ human_verification:
   - test: "Push obl-core dev, then obl-firmware dev, and read the first CI run end to end"
     expected: "Job checks and the three build jobs green; job zephyr of obl-core green; open assumptions A1, A3, A4, A5, A6, A8, A9, A11 each confirmed or fixed forward"
     why_human: "Every success criterion that says `in CI` is unproven until this run. D-06 forbids the push without the user's request."
-  - test: "Decide the status words of STR-03, STR-05 and STR-07 (and STR-04 for CI) in REQUIREMENTS.md"
-    expected: "They read `Complete` today; honest wording is `locally checked, awaiting first CI run` until the run is green"
-    why_human: "A planning decision about how to record unproven requirements."
   - test: "T-Beam 1W hardware: LED on GPIO18 and console over the USB serial port"
     expected: "LED works only if gpio0 is enabled (review IN-09); console wiring is marked unconfirmed in the board file"
     why_human: "No hardware test is part of Phase 1; this is a Phase 2 first-hardware item recorded here so it is not lost."
@@ -253,3 +238,10 @@ One failed must-have (CR-01, F017 accepts a node without the label) with a two-l
 
 _Verified: 2026-12-20_
 _Verifier: Claude (gsd-verifier)_
+
+## Re-verification (20 December 2026)
+
+- The one failed must-have is closed. Commit 594869a: F017 accepts only a node with the label `obl_board`; `test_F017_clean_tree_node_name_form` now expects the finding, and a second test covers the unlabelled form. The F017 tests pass.
+- The other 15 review findings were fixed in 13 more commits, IN-09 needed no change (`gpio0` is enabled by default in the Zephyr v4.5.1 ESP32-S3 files); see `01-REVIEW-FIX.md`. After the last commit: `layout.py`, `gen_architecture.py --check`, `manifest_check.py` and `setup_check.py` pass; the layout suite runs 512 tests and the footprint suite 56 tests, all green.
+- Status words decided by the user: STR-03, STR-05 and STR-07 are set back to open in REQUIREMENTS.md with the note "checked locally, waiting for the first CI run".
+- Status is now human_needed: what remains is the first CI run after the user pushes obl-core and obl-firmware, and the T-Beam 1W hardware check of Phase 2.
