@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 01
 current_phase_name: Structure and checks
 status: executing
-stopped_at: Completed 01-02-PLAN.md
-last_updated: "2026-12-20T10:11:20.357Z"
+stopped_at: Completed 01-03-PLAN.md
+last_updated: "2026-12-20T10:20:32.660Z"
 last_activity: 2026-12-20
 last_activity_desc: Phase 01 execution started
-state_head: 7c949f70eba3ca72a8930ce20afed16c54943d7b
+state_head: 7bd033c7b698b0d1378682198800f0fa720e1c4f
 progress:
   total_phases: 11
   completed_phases: 0
   total_plans: 8
-  completed_plans: 2
+  completed_plans: 3
 ---
 
 # Project State
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-20)
 ## Current Position
 
 Phase: 01 (Structure and checks) — EXECUTING
-Plan: 3 of 8
+Plan: 4 of 8
 Status: Ready to execute
 Last activity: 2026-12-20 — Phase 01 execution started
 
@@ -55,6 +55,7 @@ Progress: [░░░░░░░░░░] 0%
 |------|----------|-------|-------|
 | Phase 01 P01 | 25 min | 3 tasks | 12 files |
 | Phase 01 P02 | 10 min | 2 tasks | 5 files |
+| Phase 01 P03 | 15 min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -71,6 +72,8 @@ Recent decisions affecting current work:
 - [Init, 20 Dec 2026]: MCUboot is the bootloader on every device; a station can also be updated by cable; the first version includes long-race mode, crew actions, radio test mode and slipway read-out
 - [Phase 01]: layout.toml keys fixed (schema_version, [scan] skip_names and skip_prefixes, [[folder]] path and purpose); a rule is appended to RULES in the same commit as its test file
 - [Phase 01]: obl-core CI job zephyr pins the Zephyr CI image by tag and digest and compares the fetched Zephyr commit with the pinned one; obl-core pin for plan 03 is 51095200887d310c56d6e58769d275778e7c513e (local, not pushed)
+- [Phase 01]: picolibc row of THIRD_PARTY.md lists library licences only; its test source and helper script with copyleft notices are not built or copied (plan 03)
+- [Phase 01]: Local build of the application on Zephyr 4.4.2 (nrf52840dk) accepted both modules without zephyr CMake or Kconfig files and found the obl,board binding; flash 23072 B, RAM 6080 B (plan 03)
 
 ### Pending Todos
 
@@ -95,6 +98,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-20T10:11:20.341Z
-Stopped at: Completed 01-02-PLAN.md
+Last session: 2026-12-20T10:20:32.643Z
+Stopped at: Completed 01-03-PLAN.md
 Resume file: None
