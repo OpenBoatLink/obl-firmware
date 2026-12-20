@@ -127,6 +127,45 @@ class CannotRunTests(LayoutCase):
             out = self.expect_cannot_run()
             self.assertIn("safe relative path", out, bad)
 
+    def test_F000_a_misspelled_key_in_a_settings_table_is_refused(self):
+        """A typo must not fall back to the default list without a word (the rule would loosen silently)."""
+        toml = self.tree / "tools" / "lint" / "layout.toml"
+        original = toml.read_text(encoding="utf-8")
+        cases = (("limits", "max_source_file = 1"), ("licences", 'alow = ["MIT"]'),
+                 ("rules", 'heap_name = ["malloc"]'), ("boards", 'extra_name = ["abcd"]'),
+                 ("bindings", "no_drivers = []"), ("roles", 'test_folder = "x"'), ("kconfig", 'prefixes = "X_"'))
+        for table, line in cases:
+            header = "\n[%s]\n" % table
+            if header in original:  # a table that the fixture already writes gets the line inside it
+                text = original.replace(header, header + line + "\n", 1)
+            else:
+                text = original + header + line + "\n"
+            toml.write_bytes(text.encode("utf-8"))
+            out = self.expect_cannot_run()
+            self.assertIn("[%s] has the unknown key %s" % (table, line.split(" ")[0]), out)
+
+    def test_F000_an_unknown_table_or_key_at_the_top_is_refused(self):
+        self.extra = "\n[nonsense]\nx = 1\n"
+        self.write_table()
+        self.assertIn("unknown table or key nonsense", self.expect_cannot_run())
+        self.extra = ""
+        self.write_table()
+        toml = self.tree / "tools" / "lint" / "layout.toml"
+        toml.write_bytes(b"stray = 1\n" + toml.read_bytes())
+        self.assertIn("unknown table or key stray", self.expect_cannot_run())
+
+    def test_F000_a_misspelled_key_in_the_scan_table_or_a_folder_row_is_refused(self):
+        toml = self.tree / "tools" / "lint" / "layout.toml"
+        original = toml.read_text(encoding="utf-8")
+        for old, new, message in (('skip_prefixes = ["build-", "twister-out"]\n',
+                                   'skip_prefixes = ["build-", "twister-out"]\nskip_name = []\n',
+                                   "[scan] has the unknown key skip_name"),
+                                  ('path = "docs"\n', 'path = "docs"\npurpse = "x"\n',
+                                   "[[folder]] has the unknown key purpse")):
+            self.assertIn(old, original)
+            toml.write_bytes(original.replace(old, new, 1).encode("utf-8"))
+            self.assertIn(message, self.expect_cannot_run(), message)
+
     def test_F000_python_without_tomllib(self):
         """A Python older than 3.11 has no tomllib: both tools exit 2 with one line."""
         script = ("import runpy, sys; sys.modules['tomllib'] = None; "

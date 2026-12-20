@@ -79,6 +79,11 @@ IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 COMPONENT_KEYS = frozenset(["name", "path", "level", "kind", "public_header", "may_include",
                             "allow_obl_core", "obl_core_reason", "share_with"])
 SOURCE_EXTS = (".c", ".h")
+# The tables and keys that layout.toml may hold; anything else is a typo and makes the check exit 2.
+TOP_KEYS = frozenset(["schema_version", "scan", "folder", "component", "rules", "boards", "limits",
+                      "licences", "bindings", "roles", "kconfig"])
+SCAN_KEYS = frozenset(["skip_names", "skip_prefixes"])
+FOLDER_KEYS = frozenset(["path", "purpose"])
 
 # Keys of [rules] with the values that apply when the table does not set them.
 RULE_DEFAULTS = {
@@ -230,11 +235,17 @@ def load_table(root):
     except (UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
         raise LayoutAbort(f"{TOML_PATH} is invalid: {exc}")
 
+    extra_keys = sorted(set(data) - TOP_KEYS)
+    if extra_keys:
+        raise LayoutAbort(f"{TOML_PATH}: unknown table or key {extra_keys[0]}")
     if data.get("schema_version") != SCHEMA_VERSION:
         raise LayoutAbort(f"{TOML_PATH}: schema_version must be {SCHEMA_VERSION}")
     scan = data.get("scan")
     if not isinstance(scan, dict):
         raise LayoutAbort(f"{TOML_PATH}: [scan] table is missing")
+    unknown = sorted(set(scan) - SCAN_KEYS)
+    if unknown:
+        raise LayoutAbort(f"{TOML_PATH}: [scan] has the unknown key {unknown[0]}")
     skip_names = _strlist(scan, "skip_names", "[scan] ")
     skip_prefixes = _strlist(scan, "skip_prefixes", "[scan] ")
 
@@ -243,6 +254,9 @@ def load_table(root):
     rows = _tables(data, "folder", "")
     folders = []
     for row in rows:
+        unknown = sorted(set(row) - FOLDER_KEYS)
+        if unknown:
+            raise LayoutAbort(f"{TOML_PATH}: [[folder]] has the unknown key {unknown[0]}")
         path = _str(row, "path", "[[folder]] ")
         if not safe_rel(path):
             raise LayoutAbort(f"{TOML_PATH}: a [[folder]] path is not a safe relative path")
@@ -328,6 +342,9 @@ def _settings(data, key, defaults):
     raw = data.get(key, {})
     if not isinstance(raw, dict):
         raise LayoutAbort(f"{TOML_PATH}: [{key}] must be a table")
+    unknown = sorted(set(raw) - set(defaults))
+    if unknown:  # a typo must not fall back to the default list without a word
+        raise LayoutAbort(f"{TOML_PATH}: [{key}] has the unknown key {unknown[0]}")
     out = {}
     for name, default in defaults.items():
         value = raw.get(name, default)
