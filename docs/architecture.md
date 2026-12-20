@@ -1,0 +1,103 @@
+# Architecture of obl-firmware
+
+This document is for a contributor who has only this repository. It describes
+the structure the firmware is built to. Folders appear in the repository when
+the code that fills them is written, so the table at the end lists what exists
+today and this text describes where each part belongs.
+
+## What the firmware is
+
+obl-firmware is the device firmware of OpenBoatLink: boat trackers, committee
+nodes, station radios, marks and safety boats. It is built on Zephyr, with one
+Zephyr module that holds all code and one thin application that selects it.
+
+- The repository is a west manifest repository and a Zephyr module at the same
+  time. `west.yml` pins Zephyr and `obl-core` to exact versions.
+- `app/` holds only `main.c`, the per-board overlays and the image settings.
+- Hardware facts (pins, chips, the time pulse wire, calibration times) live in
+  devicetree. Nothing else knows a board.
+- Protocol logic lives in `obl-core`. The firmware is the glue between its
+  events and actions and the hardware.
+
+## Layers
+
+Each folder may include only the folders below it. A script checks this on
+every commit.
+
+| Level | Folder | May include |
+|-------|--------|-------------|
+| 0 | `lib/`, `third_party/` | the C library and its own folder; no Zephyr and no `obl-core` header |
+| 1 | `drivers/<kind>/<family>/` | Zephyr, driver interfaces, level 0, its own folder |
+| 2 | `subsys/bus/` | Zephyr kernel headers, level 0 |
+| 3 | `subsys/<service>/` | Zephyr, level 0, `bus`, public driver headers; no `obl-core` |
+| 4 | `subsys/engine`, `ports`, `caps` | level 3 through public headers, `obl-core` |
+| 5 | `subsys/role/` | `engine`, `bus`, public headers of level 3 |
+| 6 | `roles/<x>/` | `role`, `engine`, `bus`, public service headers, `obl-core`; no driver, no other role |
+| 7 | `app/` | every public header |
+
+Further rules: one public header per component in `include/oblfw/`; a quoted
+include never leaves its own folder; services talk to the engine only by
+posting events to the bus queue.
+
+## Rules of the code
+
+- No heap in our folders: queues, stacks and buffers are static.
+- No board name and no board, chip or architecture `#ifdef` in shared code.
+  Chip-specific code is a separate file chosen by CMake.
+- No `#ifdef` on roles. CMake chooses the role files.
+- No firmware code decides message types, slots or race state; `obl-core` does.
+- In the alarm interrupt: no kernel call, no logging, no Zephyr SPI call.
+- Logs never contain positions. Signing keys are never in the repository.
+- Every own source file carries `SPDX-License-Identifier: Apache-2.0`.
+  Third-party code is kept unchanged in `third_party/` with its licence.
+
+## Boundary with obl-core
+
+`obl-core` takes events in and gives actions out. The firmware turns bus events
+into core events, and core actions into radio jobs, store writes and status
+changes.
+
+- Only `subsys/engine`, `subsys/ports`, `subsys/caps` and the role folders
+  include `obl-core` headers.
+- The four core ports (crypto, keystore, random, storage) are one file each in
+  `subsys/ports/`.
+- Every event carries the device's own 64-bit microsecond count, and every
+  action says "at" that count. The firmware never converts to UTC.
+- The engine never waits on hardware, flash or a link, and it is the only
+  writer of the state snapshot.
+
+## Checks
+
+Run both from the repository root (the command is `python3` on Linux):
+
+    python tools/lint/layout.py
+    python tools/lint/gen_architecture.py --check
+
+`layout.py` reads `tools/lint/layout.toml`, the one table of folders, and
+prints `<RULE> <path>: <message>`. It exits 0 when clean, 1 on findings and 2
+when it cannot run. `--list-rules` prints the rules it implements. A test for
+each rule proves that the rule fires; run them with:
+
+    python -B -m unittest discover -s tests/layout -t tests/layout
+
+`gen_architecture.py` writes the table below from the `purpose` fields of
+`layout.toml`; with `--check` it writes nothing and exits 1 when the table is
+outdated. The check tools need Python 3.11 or newer and use the standard
+library only.
+
+## Folders
+
+The table is generated from `tools/lint/layout.toml` and must not be edited by
+hand. Change a purpose in `layout.toml` and run `python tools/lint/gen_architecture.py`.
+
+<!-- BEGIN GENERATED: folders (tools/lint/gen_architecture.py) -->
+
+| Folder | Purpose |
+| --- | --- |
+| `.` | Repository root: licence, readme and git settings. |
+| `docs` | Hand-written architecture text with the generated folder table. |
+| `tests/layout` | Shared helpers and guards of the tests that prove the layout check. |
+| `tests/layout/rules` | One test file per layout rule, each showing that the rule fires. |
+| `tools/lint` | The layout check, its table (layout.toml), and the generator of the folder table in docs/architecture.md. |
+
+<!-- END GENERATED: folders -->

@@ -16,6 +16,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 LAYOUT_PY = REPO / "tools" / "lint" / "layout.py"
+GEN_PY = REPO / "tools" / "lint" / "gen_architecture.py"
 
 SPDX = "SPDX-License-Identifier: Apache-2.0"
 
@@ -26,8 +27,12 @@ _BLOCK_COMMENT_EXTS = (".c", ".h", ".dts", ".dtsi", ".overlay")
 # later change adds to the tree are appended here.
 GOOD_FOLDERS = [
     (".", "Repository root."),
+    ("docs", "Architecture text."),
     ("tools/lint", "The layout check and its table."),
 ]
+
+MARKER_BEGIN = "<!-- BEGIN GENERATED: folders (tools/lint/gen_architecture.py) -->"
+MARKER_END = "<!-- END GENERATED: folders -->"
 
 
 def put(root, rel, text=""):
@@ -59,18 +64,42 @@ def render_layout_toml(folders, extra=""):
     return "".join(out)
 
 
+def render_table(folders):
+    """The folder table as the generator must write it: root first, then byte order of the path.
+
+    Written here on its own, not taken from the generator, so a test that compares the
+    two checks the generator against a second reading of the same rule.
+    """
+    rows = sorted(folders, key=lambda row: (row[0] != ".", row[0].encode("utf-8")))
+    lines = ["| Folder | Purpose |", "| --- | --- |"]
+    lines += ["| `%s` | %s |" % (path, purpose) for path, purpose in rows]
+    return "\n".join(lines) + "\n"
+
+
+def render_architecture(folders, head="# Fixture\n\nText before.\n\n", tail="\nText after.\n"):
+    """A docs/architecture.md with the two markers around the generated table."""
+    return "%s%s\n\n%s\n%s%s" % (head, MARKER_BEGIN, render_table(folders), MARKER_END + "\n", tail)
+
+
 def build_good_tree(root):
-    """Create a tree that the layout check accepts."""
+    """Create a tree that the layout check and the generator accept."""
     put(root, "README.md", "# Fixture\n")
+    put(root, "docs/architecture.md", render_architecture(GOOD_FOLDERS))
     put(root, "tools/lint/layout.toml", render_layout_toml(GOOD_FOLDERS))
+
+
+def run_tool(script, root, *args):
+    """Run a tool with --root root; return (exit code, stdout, stderr)."""
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    res = subprocess.run([sys.executable, "-B", str(script), "--root", str(root), *args],
+                         capture_output=True, text=True, encoding="utf-8", cwd=str(root), env=env)
+    return res.returncode, res.stdout, res.stderr
 
 
 def run_layout(root, *args):
     """Run layout.py with --root root; return (exit code, stdout)."""
-    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
-    res = subprocess.run([sys.executable, "-B", str(LAYOUT_PY), "--root", str(root), *args],
-                         capture_output=True, text=True, encoding="utf-8", cwd=str(root), env=env)
-    return res.returncode, res.stdout
+    code, out, _err = run_tool(LAYOUT_PY, root, *args)
+    return code, out
 
 
 def inside(path, folder):

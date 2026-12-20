@@ -19,8 +19,12 @@ path = "."
 purpose = "Repository root: licence, readme and git settings."
 
 [[folder]]
+path = "docs"
+purpose = "Hand-written architecture text with the generated folder table."
+
+[[folder]]
 path = "tools/lint"
-purpose = "The layout check and its table, and the generator of the folder table in the architecture text."
+purpose = "The layout check, its table (layout.toml), and the generator of the folder table in docs/architecture.md."
 
 [[folder]]
 path = "tests/layout"
