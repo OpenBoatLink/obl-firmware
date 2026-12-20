@@ -42,6 +42,20 @@ class F010Tests(LayoutCase):
         put_source(self.tree, DRIVER_DIR + "/CMakeLists.txt", "zephyr_library_sources_ifdef(CONFIG_OBLFW_RADIO_SX sx.c)\n")
         self.expect_only("F010", BINDING)
 
+    def test_F010_a_longer_compatible_does_not_serve_a_shorter_one(self):
+        add_driver(self, kconfig=False, use=False)
+        put_source(self.tree, DRIVER_DIR + "/Kconfig",
+                   "DT_COMPAT_OBL_SXL := obl,sxl\n\nconfig OBLFW_RADIO_SXL\n\tbool \"sxl\"\n\tdepends on DT_HAS_OBL_SXL_ENABLED\n")
+        put_source(self.tree, DRIVER_DIR + "/CMakeLists.txt", "zephyr_library_sources_ifdef(CONFIG_OBLFW_RADIO_SXL sx.c)\n")
+        line = self.expect_only("F010", BINDING)
+        self.assertIn("no Kconfig symbol", line)
+
+    def test_F010_a_compatible_line_without_any_config_symbol_does_not_count(self):
+        add_driver(self, kconfig=False, use=False)
+        put_source(self.tree, DRIVER_DIR + "/Kconfig", "DT_COMPAT_OBL_SX := obl,sx\n")
+        line = self.expect_only("F010", BINDING)
+        self.assertIn("no Kconfig symbol", line)
+
     def test_F010_a_kconfig_file_of_another_folder_does_not_count(self):
         add_driver(self, kconfig=False, use=False)
         put_source(self.tree, "subsys/bus/Kconfig", "DT_COMPAT_OBL_SX := obl,sx\n")

@@ -1277,7 +1277,7 @@ class Layout:
                 self.add("F010", path, f"binding {compat} has no driver (no DT_DRV_COMPAT) in any driver component")
                 continue
             folders = {d[3].path for d in owners}
-            if not any(compat in text for f in sorted(folders) for text in self.kconfig_texts(f)):
+            if not any(self.names_symbol(text, compat) for f in sorted(folders) for text in self.kconfig_texts(f)):
                 self.add("F010", path, f"binding {compat} has no Kconfig symbol in the driver folder")
         known = {self.underscore_form(compat) for _path, compat in bindings}
         own_prefix = self.underscore_form(prefix)
@@ -1285,6 +1285,14 @@ class Layout:
             low = value.lower()
             if low.startswith(own_prefix) and low not in known:
                 self.add("F010", rel, f"driver compatible {value} has no binding", line)
+
+    @staticmethod
+    def names_symbol(text, compat):
+        """True when the Kconfig text defines a config symbol and names the compatible as a whole token
+        (obl,sx is not found in obl,sxl)."""
+        token = re.compile(r"(?<![A-Za-z0-9,_-])%s(?![A-Za-z0-9,_-])" % re.escape(compat))
+        symbol = re.compile(r"^[ \t]*(?:menu)?config[ \t]+[A-Za-z0-9_]+", re.M)
+        return bool(token.search(text)) and bool(symbol.search(text))
 
     def kconfig_texts(self, folder):
         """The meaningful Kconfig text (no comments, no help) of each Kconfig file below folder."""
