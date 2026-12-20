@@ -21,7 +21,8 @@ exists yet.
   are not derived yet are marked provisional, each with its reason.
 - Manifest drift check (`tools/lint/manifest_check.py`): a text layer for
   `west.yml` (full commit pins only) and a workspace layer that compares every
-  fetched project with its pin.
+  project named in `west.yml` with its pin (the allow-listed modules take the
+  pins of Zephyr's own manifest and are not compared).
 - CI workflow: the checks first, then the empty application for `native_sim`,
   the Wio Tracker L1 and the T-Beam 1W, the two boards with the size check;
   the `native_sim` build also runs and must print its version line. Not run yet.

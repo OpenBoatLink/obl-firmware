@@ -20,8 +20,9 @@
 #   (index digest of the tag; the same string as in the job zephyr of obl-core
 #   and in .devcontainer/devcontainer.json);
 # - Zephyr v4.5.1 = commit 4e66dbffab0d56bca34990519c5d1cdcc98dcf36 (the commit
-#   the tag points to), pinned in west.yml; the job build compares every fetched
-#   project with its pin after west update.
+#   the tag points to), pinned in west.yml; the job build compares every project
+#   named in west.yml with its pin after west update (the allow-listed modules
+#   take the pins of Zephyr's own manifest and are not compared).
 #
 # Rules of this file: read-only token, no secret, first-party actions only and
 # pinned by full commit, no data of the triggering event in any run text, and
@@ -123,7 +124,7 @@ jobs:
           west init -l obl-firmware
           west update --narrow -o=--depth=1
 
-      # Every fetched project must be at its pin, and Zephyr at the version of
+      # Every project named in west.yml must be at its pin, and Zephyr at the version of
       # the comment in west.yml (STR-03).
       - name: Manifest check, workspace layer
         working-directory: ws

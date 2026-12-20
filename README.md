@@ -113,7 +113,7 @@ python -m unittest discover -s tests/layout -t tests/layout
 python -m unittest discover -s tools/footprint -t tools/footprint
 ```
 
-After `west update`, `python tools/lint/manifest_check.py --workspace ..` also compares every fetched project with its pin in `west.yml`.
+After `west update`, `python tools/lint/manifest_check.py --workspace ..` also compares every project named in `west.yml` (Zephyr and `obl-core`) with its pin. The allow-listed Zephyr modules take the pins of Zephyr's own manifest and are not compared.
 
 ## Planning
 

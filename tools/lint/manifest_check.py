@@ -17,7 +17,9 @@ manifest has a self path. A line outside the grammar is exit 2.
 Layer B (--workspace DIR, after "west update"): the folder of every project
 holds a git checkout whose HEAD equals the pin of west.yml (a tag pin is compared
 with the commit the tag names), and the VERSION file of zephyr equals the version
-comment. The self project is skipped.
+comment. The self project is skipped. Only the projects written in west.yml are
+compared: the modules that the name allow-list brings in take the pins of Zephyr's
+own manifest.
 
 Output line: <RULE> west.yml:<line>: <message>
 Last line:   manifest: ok (<n> projects)   or   manifest: <k> finding(s)
@@ -358,7 +360,7 @@ def run(args):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Manifest drift check for obl-firmware.")
     ap.add_argument("--root", help="folder that holds west.yml (default: two folders above this script)")
-    ap.add_argument("--workspace", help="west workspace folder; also compares the fetched projects with the pins")
+    ap.add_argument("--workspace", help="west workspace folder; also compares the projects of west.yml with their pins")
     ap.add_argument("--list-rules", action="store_true", help="print the rule ids and exit")
     args = ap.parse_args(argv)
     if args.list_rules:
