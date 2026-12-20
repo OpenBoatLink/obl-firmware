@@ -64,7 +64,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. Every build prints flash and RAM per board and per set of roles, and CI fails when a build is over its budget
   5. Every source file has an SPDX tag, third-party code lies in `third_party/` and is listed in `THIRD_PARTY.md`, code under a copyleft licence is refused, and `ARCHITECTURE.md` gives every folder a one-line purpose with at most 20 files in it
 
-**Plans**: 4/8 plans executed in 7 waves
+**Plans**: 5/8 plans executed in 7 waves
 
 Plans:
 
@@ -72,7 +72,7 @@ Plans:
 - [x] 01-02-PLAN.md — In obl-core: a Zephyr CI job on v4.5.1 and the notes of its Zephyr files (wave 1, parallel to 01-01)
 - [x] 01-03-PLAN.md — `west.yml` with exact pins, the empty application, the board binding, `THIRD_PARTY.md`, a required local ARM build
 - [x] 01-04-PLAN.md — Minimal T-Beam 1W board folder
-- [ ] 01-05-PLAN.md — Layout rules for folders, includes, roles, boards and heap calls, one test file each
+- [x] 01-05-PLAN.md — Layout rules for folders, includes, roles, boards and heap calls, one test file each
 - [ ] 01-06-PLAN.md — Remaining layout rules, SPDX and licence checks; all 17 rules exist
 - [ ] 01-07-PLAN.md — Size check against `budgets.toml` and the manifest drift check
 - [ ] 01-08-PLAN.md — CI workflow, devcontainer, README setup block and the check that keeps them equal; first-build results in DECISIONS.md
@@ -245,7 +245,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Structure and checks | 4/8 | In Progress|  |
+| 1. Structure and checks | 5/8 | In Progress|  |
 | 2. Boards, flash map and own bootloader | 0/TBD | Not started | - |
 | 3. Time base and GNSS | 0/TBD | Not started | - |
 | 4. Radio drivers and timing bench | 0/TBD | Not started | - |

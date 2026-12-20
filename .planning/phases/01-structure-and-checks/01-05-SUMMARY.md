@@ -61,7 +61,7 @@ coverage:
     requirement: "STR-02"
     verification:
       - kind: unit
-        ref: "python -B -m unittest discover -s tests/layout -t tests/layout (tests/layout/rules/test_F001 to test_F008 and test_F012, 140 tests)"
+        ref: "python -B -m unittest discover -s tests/layout -t tests/layout (tests/layout/rules/test_F001 to test_F008 and test_F012, 126 tests)"
         status: pass
     human_judgment: false
   - id: D2
