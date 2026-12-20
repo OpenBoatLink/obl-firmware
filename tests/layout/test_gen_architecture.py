@@ -138,10 +138,34 @@ class GenArchitectureTests(LayoutCase):
         paths = [ln.split("`")[1] for ln in rows]
         self.assertEqual(paths[1:], sorted(paths[1:], key=lambda p: p.encode("utf-8")))
 
-    def test_write_goes_through_replace(self):
-        source = GEN_PY.read_text(encoding="utf-8")
-        self.assertIn("os.replace(", source)
-        self.assertIn("mkstemp(", source)
+    def test_an_interrupted_write_leaves_the_old_file_and_no_temporary_file(self):
+        """The final step of the write fails: the old document stays byte for byte and no temp file is left."""
+        from unittest import mock
+        module = load_tool_module(GEN_PY, "oblfw_gen_write_under_test")
+        target = self.tree / DOC
+        before = target.read_bytes()
+        names_before = sorted(p.name for p in target.parent.iterdir())
+        with mock.patch.object(module.os, "replace", side_effect=OSError("interrupted")):
+            with self.assertRaises(OSError):
+                module.write_atomic(target, b"new text that must not arrive\n")
+        self.assertEqual(target.read_bytes(), before)
+        self.assertEqual(sorted(p.name for p in target.parent.iterdir()), names_before)
+
+    def test_a_failed_write_is_exit_2_and_the_document_stays(self):
+        from unittest import mock
+        self.mutate(TOML, lambda t: t.replace("Architecture text.", "Changed text."))
+        module = load_tool_module(GEN_PY, "oblfw_gen_main_under_test")
+        before = self.doc_bytes()
+        import contextlib
+        import io
+        err = io.StringIO()
+        with mock.patch.object(module.os, "replace", side_effect=OSError("interrupted")), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = module.main(["--root", str(self.tree)])
+        self.assertEqual(code, 2, err.getvalue())
+        self.assertIn("cannot be written", err.getvalue())
+        self.assertEqual(self.doc_bytes(), before)
+        self.assertEqual([p.name for p in (self.tree / "docs").iterdir()], ["architecture.md"])
 
     def test_check_writes_nothing(self):
         self.mutate(TOML, lambda t: t.replace("Architecture text.", "Changed text."))

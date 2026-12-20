@@ -466,67 +466,74 @@ class LimitTests(unittest.TestCase):
 
 
 class RealBudgetsTests(MeasureCase):
-    WIO = "wio_tracker_l1/nrf52840"
-    TBEAM = "t_beam_1w/esp32s3/procpu"
+    """The real budgets.toml. The boards and the limits are read from the file: Phase 2 replaces the
+    limits by values of the flash map, so no test here pins a value or the wording of a reason."""
 
     def setUp(self):
         super().setUp()
         with open(REAL_BUDGETS, "rb") as handle:
             self.data = tomllib.load(handle)
 
-    def entry(self, board):
-        return self.data["board"][board]["base"]
+    def entries(self):
+        """(board, role set, entry) for every entry of the file."""
+        return [(board, role_set, entry) for board, sets in sorted(self.data["board"].items())
+                for role_set, entry in sorted(sets.items())]
 
-    def test_the_two_boards_are_present_and_native_sim_is_not(self):
-        self.assertEqual(sorted(self.data["board"]), sorted([self.WIO, self.TBEAM]))
+    def test_the_file_holds_a_board_and_native_sim_is_not_one_of_them(self):
+        self.assertTrue(self.entries())
+        self.assertFalse([b for b in self.data["board"] if b.startswith("native_sim")])
         code, out, _ = self.run_tool(log=log_text(table(NRF_ROWS)), board="native_sim/native/64",
                                      extra=["--budgets", str(REAL_BUDGETS)])
         self.assertEqual(code, 2, out)
 
-    def test_a_synthetic_log_of_one_byte_per_region_passes_for_each_board(self):
-        for board in (self.WIO, self.TBEAM):
-            entry = self.entry(board)
+    def test_the_region_names_of_the_budget_are_read_from_a_log_that_has_them(self):
+        """Only the reading of the names is proven: the log is built from the names of the file, so a
+        wrong name (assumption A6) is found by the first real build log, not by this test."""
+        for board, role_set, entry in self.entries():
             names = sorted(set(entry["flash_regions"]) | set(entry["ram_regions"]))
             rows = [(n, "1 B", "1 KB") for n in names]
-            code, out, _ = self.run_tool(log=log_text(table(rows)), board=board, extra=["--budgets", str(REAL_BUDGETS)])
+            code, out, _ = self.run_tool(log=log_text(table(rows)), board=board, role_set=role_set,
+                                         extra=["--budgets", str(REAL_BUDGETS)])
             self.assertEqual(code, 0, (board, out))
-            self.assertIn("footprint: ok (%s/base)" % board, out)
+            self.assertIn("footprint: ok (%s/%s)" % (board, role_set), out)
 
-    def test_wio_flash_limit_is_640_kib(self):
-        self.assertEqual(self.entry(self.WIO)["flash_max"], 655360)
+    def test_a_log_without_the_regions_of_the_budget_exits_2_for_every_entry(self):
+        for board, role_set, _entry in self.entries():
+            code, out, _ = self.run_tool(log=log_text(table([("NO_SUCH_REGION", "1 B", "1 KB")])), board=board,
+                                         role_set=role_set, extra=["--budgets", str(REAL_BUDGETS)])
+            self.assertEqual(code, 2, (board, out))
+            self.assertTrue(out.startswith("B000 "), out)
 
     def test_every_limit_is_positive_and_has_a_reason(self):
-        for board in (self.WIO, self.TBEAM):
-            entry = self.entry(board)
+        for board, role_set, entry in self.entries():
             for key in ("flash_max", "ram_max"):
-                self.assertIsInstance(entry[key], int)
+                self.assertIsInstance(entry[key], int, (board, key))
                 self.assertGreater(entry[key], 0, (board, key))
                 reason = entry[key + "_reason"]
                 self.assertIsInstance(reason, str)
-                self.assertTrue(reason.strip(), (board, key))
-            self.assertIn("ram_max", entry["provisional"], board)
+                self.assertTrue(reason.strip(), (board, role_set, key))
 
-    def test_provisional_lists(self):
-        self.assertEqual(self.entry(self.WIO)["provisional"], ["ram_max"])
-        self.assertEqual(sorted(self.entry(self.TBEAM)["provisional"]), ["flash_max", "ram_max"])
+    def test_a_provisional_list_names_limits_of_the_entry_once(self):
+        for board, role_set, entry in self.entries():
+            provisional = entry.get("provisional", [])
+            self.assertEqual(len(provisional), len(set(provisional)), (board, role_set))
+            for key in provisional:
+                self.assertIn(key, ("flash_max", "ram_max"), (board, role_set))
 
-    def test_flash_reasons_state_the_d10_rule_in_words(self):
-        for board in (self.WIO, self.TBEAM):
-            reason = self.entry(board)["flash_max_reason"]
-            self.assertIn("D-10", reason, board)
-            self.assertIn("image copies", reason, board)
-            self.assertIn("bootloader", reason, board)
-            self.assertIn("record", reason, board)
-
-    def test_tbeam_flash_reason_says_why_it_is_provisional(self):
-        reason = self.entry(self.TBEAM)["flash_max_reason"]
-        self.assertIn("provisional", reason)
-        self.assertIn("flash map of Phase 2", reason)
-        self.assertIn("D-09", reason)
-
-    def test_provisional_ram_reasons_name_the_headroom_rule(self):
-        for board in (self.WIO, self.TBEAM):
-            self.assertIn("25 percent", self.entry(board)["ram_max_reason"], board)
+    def test_each_limit_is_enforced_to_the_byte_where_flash_and_ram_regions_are_separate(self):
+        """A build of exactly the limit passes, one byte more fails; an entry whose flash and RAM share a region is skipped."""
+        for board, role_set, entry in self.entries():
+            for kind, regions in (("flash", entry["flash_regions"]), ("ram", entry["ram_regions"])):
+                limit = entry[kind + "_max"]
+                other = entry["ram_regions" if kind == "flash" else "flash_regions"]
+                if set(regions) & set(other):
+                    continue  # the regions are shared with the other kind: a one-region log cannot isolate this limit
+                for used, want in ((limit, 0), (limit + 1, 1)):
+                    rows = [(regions[0], "%d B" % used, "1 GB")] + [(r, "0 B", "1 GB") for r in regions[1:]]
+                    rows += [(r, "0 B", "1 GB") for r in other]
+                    code, out, _ = self.run_tool(log=log_text(table(rows)), board=board, role_set=role_set,
+                                                 extra=["--budgets", str(REAL_BUDGETS)])
+                    self.assertEqual(code, want, (board, kind, used, out))
 
     def test_no_limit_of_zero_is_written_in_the_file(self):
         for number, line in enumerate(REAL_BUDGETS.read_text(encoding="utf-8").splitlines(), 1):

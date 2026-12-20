@@ -260,11 +260,23 @@ class F016Tests(LayoutCase):
         self.assertEqual(code, 0, out)
         self.assertNotIn("F016", out)
 
-    def test_F016_the_real_parts_are_read_from_west_yml_and_the_third_party_folder(self):
+    def test_F016_the_parts_are_read_from_west_yml_and_the_third_party_folder(self):
+        # the expected names come from the fixture manifest and folders written here, not from the real ones
+        put_source(self.tree, "west.yml", west(["zephyr", "obl-core"], ["cmsis_6", "hal_x"]))
+        self.add_folder("third_party/one")
+        self.add_folder("third_party/two")
+        self.write_table()
+        put(self.tree, "third_party/one/a.py", tag_line("MIT"))
+        put(self.tree, "third_party/two/b.py", tag_line("MIT"))
         layout = load_layout_module()
-        table = layout.load_table(REPO)
-        self.assertEqual(layout.required_parts(REPO, table),
-                         ["cmsis_6", "hal_espressif", "hal_nordic", "hal_xtensa", "obl-core", "picolibc", "zephyr"])
+        self.assertEqual(layout.required_parts(self.tree, layout.load_table(self.tree)),
+                         ["cmsis_6", "hal_x", "obl-core", "one", "two", "zephyr"])
+
+    def test_F016_the_real_parts_are_a_sorted_list_without_repeats(self):
+        layout = load_layout_module()
+        parts = layout.required_parts(REPO, layout.load_table(REPO))
+        self.assertTrue(parts)
+        self.assertEqual(parts, sorted(set(parts)))
 
     # ---- THIRD_PARTY.md
 
