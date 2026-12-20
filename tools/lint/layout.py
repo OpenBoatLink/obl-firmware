@@ -119,9 +119,9 @@ def load_table(root):
     skip_names = _strlist(scan, "skip_names", "[scan] ")
     skip_prefixes = _strlist(scan, "skip_prefixes", "[scan] ")
 
-    rows = _tables(data, "folder", "")
-    if not rows:
+    if not data.get("folder"):
         raise LayoutAbort(f"{TOML_PATH} lists no folder")
+    rows = _tables(data, "folder", "")
     folders = []
     for row in rows:
         path = _str(row, "path", "[[folder]] ")
