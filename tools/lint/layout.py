@@ -1445,7 +1445,9 @@ class Layout:
     def rule_F017(self):
         boards = self.table.boards
         label = re.escape(boards["node_label"])
-        node_re = re.compile(r"(?<![A-Za-z0-9_,.+@&#?-])%s[ \t\n]*(?P<end>:|\{)" % label)
+        # Only the label form "obl_board: name {" counts: DT_NODELABEL(obl_board) finds labels, and a
+        # node that is merely named obl_board would give every role symbol the value n.
+        node_re = re.compile(r"(?<![A-Za-z0-9_,.+@&#?-])%s[ \t\n]*:" % label)
         compat_re = re.compile(r"(?<![A-Za-z0-9_,.+#?-])compatible[ \t\n]*=[ \t\n]*(?P<value>[^;]*);")
         string_re = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
         want = boards["board_compatible"]
@@ -1456,12 +1458,9 @@ class Layout:
             code, strs = scan.code, scan.strs
             nodes = 0
             for m in node_re.finditer(code):
-                if m.group("end") == "{":
-                    brace = m.end() - 1
-                else:
-                    brace = self._open_brace(code, m.end())
-                    if brace < 0:
-                        continue
+                brace = self._open_brace(code, m.end())
+                if brace < 0:
+                    continue
                 nodes += 1
                 close = self._close_brace(code, brace)
                 if not self._node_has_compatible(code, strs, brace + 1, close, compat_re, string_re, want):

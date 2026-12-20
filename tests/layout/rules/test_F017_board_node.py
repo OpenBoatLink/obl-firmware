@@ -26,10 +26,20 @@ class F017Tests(LayoutCase):
     def test_F017_clean_tree_label_form(self):
         self.expect_clean()
 
-    def test_F017_clean_tree_node_name_form(self):
+    def test_F017_a_node_named_obl_board_without_the_label_is_refused(self):
+        # DT_NODELABEL(obl_board) finds labels only, so a node that is merely named obl_board would
+        # build with every role off. Both file kinds must be refused.
         put_overlay(self.tree, OVERLAY, board_node(label=False))
         put_source(self.tree, DTS, board_node(label=False))
-        self.expect_clean()
+        code, out = self.run_check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("F017 %s: board file has no obl_board node" % OVERLAY, out)
+        self.assertIn("F017 %s: board file has no obl_board node" % DTS, out)
+
+    def test_F017_the_unlabelled_form_in_one_overlay_is_the_only_finding(self):
+        put_overlay(self.tree, OVERLAY, board_node(label=False))
+        line = self.expect_only("F017", OVERLAY)
+        self.assertEqual(line, "F017 %s: board file has no obl_board node" % OVERLAY)
 
     def test_F017_overlay_without_the_node(self):
         put_overlay(self.tree, OVERLAY, "/ {\n\tother {\n\t\tcompatible = \"obl,board\";\n\t};\n};\n")
