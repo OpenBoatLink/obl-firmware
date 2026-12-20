@@ -49,12 +49,16 @@ RULES = [
              "or a source file cannot be read (exit 2)."),
     ("F001", "Include direction follows the level table: a component includes only its own public header and "
              "those of the components it lists; every public header has one owner."),
+    ("F002", "No board name in shared code (names taken from boards/, app/boards/ and a short list in layout.toml)."),
+    ("F003", "No CONFIG_BOARD_*, CONFIG_SOC_* or CONFIG_ARCH_* symbol in C code."),
+    ("F004", "No #if or #ifdef on a role symbol."),
     ("F005", "lib/ and third_party/ include no Zephyr and no obl-core header."),
     ("F006", "obl-core headers only in engine, ports, caps and roles (and in a component whose row allows it, with a reason)."),
     ("F007", "Roles include no driver interface and no Zephyr driver header."),
     ("F008", "A quoted include stays in its folder; private headers are not named from outside."),
     ("F009", "Every folder that holds files is listed in layout.toml with a one-line purpose, "
              "and every listed folder exists and holds a file."),
+    ("F012", "No heap call (malloc, calloc, realloc, free, k_malloc, k_heap_alloc and their relatives) in our folders."),
 ]
 
 KINDS = ("plain", "driver", "bus", "service", "glue", "role", "app")
@@ -86,6 +90,8 @@ BOARD_DEFAULTS = {
     "overlay_dirs": ["app/boards"],
     "dts_roots": ["boards"],
 }
+
+MIN_BOARD_NAME = 4
 
 # The headers of the C standard library: an angle include of one of these names is never
 # a private header of a component, even when a component folder holds a file of that name.
@@ -641,6 +647,7 @@ class Layout:
         self.check_components()
         sources = iter_sources(self.root, self.table)
         self.nsources = len(sources)
+        self.compile_patterns()
         public_dir = self.rules["public_dir"]
         # headers inside a component folder: the candidates for "private header named from outside"
         self.private_headers = [(rel, comp) for rel, comp in sources
@@ -684,10 +691,14 @@ class Layout:
             if form == "other":
                 self.add("F001", rel, "include target is not a literal path", line)
         self.rule_F001(rel, comp, scan)
+        self.rule_F002(rel, scan)
+        self.rule_F003(rel, scan)
+        self.rule_F004(rel, scan)
         self.rule_F005(rel, comp, scan)
         self.rule_F006(rel, comp, scan)
         self.rule_F007(rel, comp, scan)
         self.rule_F008(rel, comp, scan)
+        self.rule_F012(rel, scan)
 
     def public_target(self, operand):
         """For an angle include operand below the public prefix: (True, component or None);
@@ -739,6 +750,94 @@ class Layout:
         for line, form, operand in scan.includes:
             if form == "angle" and _starts(operand, prefixes):
                 self.add("F005", rel, f"plain C code includes {operand}", line)
+
+    # ---- text rules: F002, F003, F004 and F012 look at every scanned file
+
+    def compile_patterns(self):
+        rules = self.rules
+        symbol = r"(?<![A-Za-z0-9_])(?:%s)[A-Za-z0-9_]+"
+        self.board_symbol_re = re.compile(symbol % "|".join(re.escape(p) for p in rules["board_symbol_prefixes"]))
+        self.role_symbol_re = re.compile(symbol % "|".join(re.escape(p) for p in rules["role_symbol_prefixes"]))
+        heap = "|".join(re.escape(n) for n in sorted(rules["heap_names"], key=lambda n: (-len(n), n)))
+        self.heap_call_re = re.compile(r"(?<![A-Za-z0-9_])(?:__builtin_)?(?P<name>%s)[ \t\n]*\(" % heap)
+        self.heap_paren_re = re.compile(r"\([ \t\n]*(?:__builtin_)?(?P<name>%s)[ \t\n]*\)[ \t\n]*\(" % heap)
+        self.heap_alias_re = re.compile(
+            r"^[ \t]*(?:#|%%:)[ \t]*define[ \t]+[A-Za-z0-9_]+[ \t]+\(*[ \t]*(?:__builtin_)?(?P<name>%s)[ \t]*\)*[ \t]*$" % heap,
+            re.M)
+        self.directive_re = re.compile(r"[ \t]*(?:#|%:|\?\?=)[ \t]*(?:ifdef|ifndef|if|elifdef|elifndef|elif)(?![A-Za-z0-9_])(?P<rest>.*)")
+        names = self.board_names()
+        self.board_re = None
+        if names:
+            alt = "|".join(re.escape(n) for n in sorted(names, key=lambda n: (-len(n), n)))
+            self.board_re = re.compile(r"(?<![A-Za-z0-9])(?:%s)(?![A-Za-z0-9])" % alt, re.I)
+
+    def board_names(self):
+        """The set of board names for F002, lower case. A name shorter than four characters
+        would match half of the code, so it makes the check exit 2."""
+        boards = self.table.boards
+        found = {}
+        for name in boards["extra_names"]:
+            found.setdefault(name.lower(), f"{TOML_PATH} [boards] extra_names")
+        for droot in boards["dts_roots"]:
+            for vendor in self._subfolders(droot):
+                for board in self._subfolders(f"{droot}/{vendor}"):
+                    found.setdefault(board.lower(), f"{droot}/{vendor}/{board}")
+        tokens = {t.lower() for t in boards["soc_tokens"]}
+        for odir in boards["overlay_dirs"]:
+            base = self.root / odir
+            try:
+                entries = sorted(e.name for e in os.scandir(base) if e.is_file())
+            except OSError:
+                entries = []
+            for entry in entries:
+                parts = Path(entry).stem.lower().split("_")
+                while parts and parts[-1] in tokens:
+                    parts.pop()
+                if parts:
+                    found.setdefault("_".join(parts), f"{odir}/{entry}")
+        for name, where in found.items():
+            if len(name) < MIN_BOARD_NAME:
+                raise LayoutAbort(f"board name '{name}' from {where} has fewer than four characters")
+        return set(found)
+
+    def _subfolders(self, rel):
+        try:
+            return sorted(e.name for e in os.scandir(self.root / rel) if e.is_dir() and not e.name.startswith("."))
+        except OSError:
+            return []
+
+    def rule_F002(self, rel, scan):
+        if self.board_re is None:
+            return
+        for m in self.board_re.finditer(scan.strs):
+            self.add("F002", rel, f"board name {m.group(0).lower()} in shared code", scan.line_at[m.start()])
+
+    def rule_F003(self, rel, scan):
+        for m in self.board_symbol_re.finditer(scan.code):
+            self.add("F003", rel, f"{m.group(0)} in C code", scan.line_at[m.start()])
+
+    def rule_F004(self, rel, scan):
+        offset = 0
+        for text in scan.code.split("\n"):
+            m = self.directive_re.match(text)
+            if m:
+                start = offset + len(text) - len(text.lstrip(" \t\f\v"))
+                for sym in self.role_symbol_re.finditer(m.group("rest")):
+                    self.add("F004", rel, f"preprocessor condition on role symbol {sym.group(0)}", scan.line_at[start])
+            offset += len(text) + 1
+
+    def rule_F012(self, rel, scan):
+        code = scan.code
+        for m in self.heap_call_re.finditer(code):
+            j = m.start() - 1
+            while j >= 0 and code[j] in " \t\n":
+                j -= 1
+            if j >= 0 and (code[j] == "." or (code[j] == ">" and j > 0 and code[j - 1] == "-")):
+                continue  # a member call: obj.free(x) or p->free(x)
+            self.add("F012", rel, f"heap call {m.group('name')}", scan.line_at[m.start()])
+        for rx in (self.heap_paren_re, self.heap_alias_re):
+            for m in rx.finditer(code):
+                self.add("F012", rel, f"heap call {m.group('name')}", scan.line_at[m.start('name')])
 
     # ---- F008
 

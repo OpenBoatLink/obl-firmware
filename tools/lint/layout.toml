@@ -96,7 +96,9 @@ non_component_roots = ["tests", "tools", "boards", "dts", "docs"]
 # and from this short list. The derived names follow the tree; the list holds
 # the boards of the first phases so that a board name is refused in shared code
 # before its folder exists. A name must have at least four characters.
-extra_names = []
+# The four names are the boards of the first phases: the PC simulation, the two
+# first radio boards and the board that Phase 2 builds.
+extra_names = ["native_sim", "wio_tracker_l1", "t_beam_1w", "rak4631"]
 # Trailing tokens of an overlay file name that name the chip or the build target,
 # not the board: wio_tracker_l1_nrf52840 is the board wio_tracker_l1.
 soc_tokens = ["nrf52840", "esp32s3", "procpu", "appcpu", "native", "64", "32"]

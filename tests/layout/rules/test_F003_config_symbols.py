@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: Apache-2.0
+"""F003: no CONFIG_BOARD_*, CONFIG_SOC_* or CONFIG_ARCH_* symbol in C code."""
+
+import unittest
+
+from _fixtures import LayoutCase, put_c
+
+TARGET = "subsys/svc_b/svc_b.c"
+
+
+class F003Tests(LayoutCase):
+    def write(self, body):
+        put_c(self.tree, TARGET, body)
+
+    def test_F003_clean_tree(self):
+        self.expect_clean()
+
+    def test_F003_symbol_in_every_kind_of_use(self):
+        cases = {
+            "#if CONFIG_BOARD_ACME": "CONFIG_BOARD_ACME",
+            "#ifdef CONFIG_SOC_NRF52840": "CONFIG_SOC_NRF52840",
+            "#ifndef CONFIG_ARCH_ARM": "CONFIG_ARCH_ARM",
+            "#if defined(CONFIG_SOC_SERIES_X) && 1": "CONFIG_SOC_SERIES_X",
+            "#elif defined CONFIG_ARCH_RISCV": "CONFIG_ARCH_RISCV",
+            "int a = IS_ENABLED(CONFIG_BOARD_X);": "CONFIG_BOARD_X",
+            "int b = CONFIG_SOC_Y;": "CONFIG_SOC_Y",
+            "#define BOARD_ON CONFIG_BOARD_Z": "CONFIG_BOARD_Z",
+        }
+        for text, symbol in cases.items():
+            with self.subTest(text):
+                self.write("int before;\n%s\n" % text)
+                line = self.expect_at("F003", TARGET, 3)
+                self.assertTrue(line.endswith("%s in C code" % symbol), line)
+
+    def test_F003_two_symbols_on_one_line_are_two_findings(self):
+        self.write("int a = CONFIG_BOARD_A + CONFIG_SOC_B;\n")
+        code, out = self.run_check()
+        self.assertEqual(code, 1, out)
+        self.assertIn("CONFIG_BOARD_A in C code", out)
+        self.assertIn("CONFIG_SOC_B in C code", out)
+
+    def test_F003_text_in_a_comment_or_string_is_not_code(self):
+        self.write("/* CONFIG_BOARD_X */\n// CONFIG_SOC_Y\nconst char *s = \"CONFIG_ARCH_Z\";\nchar c = 'C';\n")
+        self.expect_clean()
+
+    def test_F003_near_misses(self):
+        for text in ("int a = CONFIG_SOCKETS;", "int b = CONFIG_BOARDS;", "int c = CONFIG_ARCHIVE;",
+                     "int d = CONFIG_BOARD_;", "int e = XCONFIG_BOARD_X;", "int f = MY_CONFIG_SOC_X;",
+                     "int g = CONFIG_BOARD;", "int h = CONFIG_OBLFW_BOARD_X;", "int i = config_board_x;"):
+            with self.subTest(text):
+                self.write(text + "\n")
+                self.expect_clean()
+
+    def test_F003_applies_to_headers_drivers_and_the_app(self):
+        put_c(self.tree, "include/oblfw/svc_b.h", "#if CONFIG_BOARD_A\n#endif\n")
+        put_c(self.tree, "drivers/radio/chipx/chipx.c", "#ifdef CONFIG_SOC_B\n#endif\n")
+        put_c(self.tree, "app/main.c", "#ifdef CONFIG_ARCH_C\n#endif\n")
+        code, out = self.run_check()
+        self.assertEqual(code, 1, out)
+        for path in ("include/oblfw/svc_b.h", "drivers/radio/chipx/chipx.c", "app/main.c"):
+            self.assertIn("F003 %s:2:" % path, out)
+
+    def test_F003_line_after_a_block_comment_and_a_continued_line_comment(self):
+        self.write("/* a\n b */\n// c \\\n d\n#if CONFIG_BOARD_X\n#endif\n")
+        self.expect_at("F003", TARGET, 6)
+
+    def test_F003_line_in_a_crlf_file(self):
+        (self.tree / TARGET).write_bytes(b"/* SPDX */\r\n/* a\r\n b */\r\n#if CONFIG_SOC_X\r\n#endif\r\n")
+        self.expect_at("F003", TARGET, 4)
+
+    def test_F003_symbol_split_by_a_line_splice_still_fires(self):
+        self.write("int a;\nint b = CONFIG_BOARD\\\n_X;\n")
+        self.expect_at("F003", TARGET, 3)
+
+    def test_F003_conditions_in_boards_and_dts_folders_are_not_scanned(self):
+        put_c(self.tree, "boards/acme/b1_board/b1.h", "#if CONFIG_BOARD_B1\n#endif\n")
+        self.add_folder("boards/acme/b1_board")
+        self.write_table()
+        self.expect_clean()
+
+
+if __name__ == "__main__":
+    unittest.main()
