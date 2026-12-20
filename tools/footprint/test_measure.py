@@ -34,6 +34,11 @@ def table(rows, header=HEADER):
     return "\n".join(lines) + "\n"
 
 
+def raw_table(row_lines, header=HEADER):
+    """A linker table whose rows are written out as they are, to test rows that table() cannot make."""
+    return header + "\n" + "\n".join(row_lines) + "\n"
+
+
 def log_text(*tables, noise=True):
     parts = []
     for t in tables:
@@ -200,6 +205,35 @@ class LogParsingTests(MeasureCase):
         code, out, _ = self.check(log_text(last, first), bud)
         self.assertEqual(code, 1, out)
 
+    def test_a_row_with_a_non_numeric_percentage_does_not_end_the_table(self):
+        # a region of length zero prints a percentage that is not a number
+        text = log_text(raw_table(["    ZERO:          0 B          0 B     -nan%",
+                                   "   FLASH:      22924 B       788 KB      2.84%",
+                                   "     RAM:       6080 B       256 KB      2.32%"]))
+        code, out, _ = self.check(text)
+        self.assertEqual(code, 0, out)
+        self.assertIn("flash 22924 B", out)
+
+    def test_an_unreadable_row_of_a_region_that_is_not_needed_is_skipped(self):
+        text = log_text(raw_table(["     ODD:        ?? B       ?? KB      1.00%",
+                                   "   FLASH:      22924 B       788 KB      2.84%",
+                                   "     RAM:       6080 B       256 KB      2.32%"]))
+        code, out, _ = self.check(text)
+        self.assertEqual(code, 0, out)
+
+    def test_an_unreadable_row_of_a_needed_region_exits_2_and_names_that_region(self):
+        text = log_text(raw_table(["   FLASH:      22924 B       788 KB      2.84%",
+                                   "     RAM:        ?? B       256 KB      2.32%"]))
+        code, out, _ = self.check(text)
+        self.assertEqual(code, 2, out)
+        self.assertTrue(out.startswith("B000 "), out)
+        self.assertIn("row of region RAM named in the ram budget", out)
+        self.assertIn("cannot be read", out)
+
+    def test_a_text_line_after_the_table_is_not_a_row(self):
+        text = log_text(table(NRF_ROWS)).replace("Generating files", "Note: 100% done\nGenerating files")
+        self.assertEqual(self.check(text)[0], 0)
+
     def test_header_without_rows_exits_2(self):
         code, out, _ = self.check(log_text(table([])))
         self.assertEqual(code, 2, out)
@@ -242,6 +276,78 @@ class LogParsingTests(MeasureCase):
         rows = NRF_ROWS + [("FLASH", "5 B", "1 KB")]
         code, out, _ = self.check(log_text(table(rows)))
         self.assertEqual(code, 2, out)
+
+
+class SysbuildLogTests(MeasureCase):
+    """A sysbuild log holds one table per image; the check never takes one of them by chance (IN-02)."""
+
+    APP_ROWS = [("FLASH", "22924 B", "788 KB"), ("RAM", "6080 B", "256 KB")]
+    BOOT_ROWS = [("FLASH", "9000 B", "48 KB"), ("RAM", "2000 B", "256 KB")]
+
+    @staticmethod
+    def step(image):
+        return "[7/12] Performing build step for '%s'\n" % image
+
+    def sysbuild_log(self, order=("mcuboot", "app")):
+        parts = []
+        for image in order:
+            rows = self.APP_ROWS if image == "app" else self.BOOT_ROWS
+            parts.append(self.step(image) + log_text(table(rows)))
+        return "".join(parts)
+
+    def test_without_an_image_name_a_log_of_several_images_exits_2_and_names_them(self):
+        for order in (("mcuboot", "app"), ("app", "mcuboot")):
+            with self.subTest(order):
+                code, out, _ = self.check(self.sysbuild_log(order))
+                self.assertEqual(code, 2, out)
+                self.assertTrue(out.startswith("B000 "), out)
+                self.assertEqual(len(out.splitlines()), 1, out)
+                self.assertIn("--image", out)
+                self.assertIn("app", out)
+                self.assertIn("mcuboot", out)
+
+    def test_the_named_image_is_measured_whichever_table_comes_last(self):
+        bud = budget_text(flash_max=50000)
+        for order in (("mcuboot", "app"), ("app", "mcuboot")):
+            with self.subTest(order):
+                code, out, _ = self.check(self.sysbuild_log(order), bud, extra=["--image", "app"])
+                self.assertEqual(code, 0, out)
+                self.assertIn("flash 22924 B", out)
+                code, out, _ = self.check(self.sysbuild_log(order), bud, extra=["--image", "mcuboot"])
+                self.assertIn("flash 9000 B", out)
+
+    def test_the_last_table_of_the_named_image_counts(self):
+        text = (self.step("app") + log_text(table([("FLASH", "90000 B", "788 KB"), ("RAM", "6080 B", "256 KB")]))
+                + self.step("app") + log_text(table(self.APP_ROWS)))
+        code, out, _ = self.check(text, extra=["--image", "app"])
+        self.assertEqual(code, 0, out)
+        self.assertIn("flash 22924 B", out)
+
+    def test_an_image_name_that_the_log_does_not_hold_exits_2(self):
+        code, out, _ = self.check(self.sysbuild_log(), extra=["--image", "other"])
+        self.assertEqual(code, 2, out)
+        self.assertIn("other", out)
+        self.assertIn("app, mcuboot", out)
+
+    def test_an_image_name_for_a_log_without_image_steps_exits_2(self):
+        code, out, _ = self.check(log_text(table(NRF_ROWS)), extra=["--image", "app"])
+        self.assertEqual(code, 2, out)
+        self.assertTrue(out.startswith("B000 "), out)
+
+    def test_a_log_of_one_image_needs_no_image_name(self):
+        text = log_text(table([("FLASH", "90000 B", "788 KB"), ("RAM", "6080 B", "256 KB")]), table(NRF_ROWS))
+        code, out, _ = self.check(text, budget_text(flash_max=50000))
+        self.assertEqual(code, 0, out)
+
+    def test_a_log_with_one_image_step_needs_no_image_name_when_only_one_image_is_named(self):
+        code, out, _ = self.check(self.step("app") + log_text(table(self.APP_ROWS)))
+        self.assertEqual(code, 0, out)
+
+    def test_the_help_text_says_which_table_is_taken(self):
+        res = subprocess.run([sys.executable, "-B", str(MEASURE_PY), "--help"], capture_output=True, text=True,
+                             encoding="utf-8")
+        self.assertIn("--image", res.stdout)
+        self.assertIn("last", res.stdout)
 
 
 class BudgetErrorTests(MeasureCase):

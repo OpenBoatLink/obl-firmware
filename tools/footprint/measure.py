@@ -4,7 +4,7 @@
 
 Usage:
     python -B tools/footprint/measure.py --log FILE --board QUALIFIER [--set base]
-                                         [--budgets FILE] [--list-rules]
+                                         [--image NAME] [--budgets FILE] [--list-rules]
 
 QUALIFIER is the board target as written in budgets.toml, for example
 wio_tracker_l1/nrf52840. --set names the role set of the build (base in
@@ -14,7 +14,18 @@ The check reads the last "Memory region" table of a build log (Zephyr prints it
 at the end of every link; rows are "NAME: used unit size unit percent%" with the
 units B, KB, MB and GB in steps of 1024), adds up the regions that budgets.toml
 names for flash and for RAM, and compares both sums with the limits of the
-board and role set.
+board and role set. A row that has a name and a percent sign but cannot be read
+(a zero-length region prints "-nan%") does not end the table; it makes the check
+exit 2 only when the budget needs that region.
+
+Which table: a log of one image (Phase 1) is read from its last table, because
+a two-pass link prints more than one and the last is the final image. A log of
+a build with sysbuild holds one table per image, each after a line "Performing
+build step for '<image>'" that CMake prints for the image; it may end with the
+table of a bootloader. Such a log is never measured by chance: without --image
+the check exits 2 and names the images, and with --image NAME it reads the last
+table of that image (the application). Which image name the application has in
+a real sysbuild log is to be confirmed with the first build that uses sysbuild.
 
 Output:
     <board>/<set>: flash <used> B of <limit> B (<pct>%)[ (provisional)], ram ...
@@ -56,7 +67,10 @@ UNIT_FACTOR = {"B": 1, "KB": 1024, "MB": 1024 * 1024, "GB": 1024 * 1024 * 1024}
 
 HEADER_RE = re.compile(r"^\s*Memory region\b")
 ROW_RE = re.compile(
-    r"^\s*([A-Za-z_][A-Za-z0-9_]*):\s+(\d+)\s+(B|KB|MB|GB)\s+(\d+)\s+(B|KB|MB|GB)\s+(\d+(?:\.\d+)?)%\s*$")
+    r"^\s*([A-Za-z_][A-Za-z0-9_]*):\s+(\d+)\s+(B|KB|MB|GB)\s+(\d+)\s+(B|KB|MB|GB)\s+\S+%\s*$")
+# A line that has the look of a row (a name, a colon, text, and a percent sign at the end) but cannot be read.
+BAD_ROW_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*):\s+\S.*%\s*$")
+STEP_RE = re.compile(r"Performing build step for '([^']+)'")
 REGION_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 LIMIT_KEYS = ("flash_max", "ram_max")
@@ -81,27 +95,55 @@ def read_log(path):
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
-def last_table(text, name):
-    """Return {region: used bytes} of the last Memory region table in the log text."""
+def last_table(text, name, image=None):
+    """Return ({region: used bytes}, {names of rows that cannot be read}) of the table that counts.
+
+    Without image: the last Memory region table of the log, and a log that holds the tables of
+    several images (a sysbuild log) is refused. With image: the last table after a build step line
+    of that image.
+    """
     lines = text.split("\n")
-    start = None
+    current = None
+    tables = []  # (line number of the header, image whose build step came last)
+    images = []
     for number, line in enumerate(lines):
-        if HEADER_RE.match(line):
-            start = number
-    if start is None:
-        raise Abort("log file %s has no Memory region table" % name)
+        step = STEP_RE.search(line)
+        if step:
+            current = step.group(1)
+            if current not in images:
+                images.append(current)
+        elif HEADER_RE.match(line):
+            tables.append((number, current))
+    if image is None:
+        if len(images) > 1:
+            raise Abort("log file %s holds the tables of several images (%s); name the application with --image"
+                        % (name, ", ".join(sorted(images))))
+        chosen = tables[-1:]
+    else:
+        if image not in images:
+            raise Abort("log file %s has no build step of image %s; images found: %s"
+                        % (name, image, ", ".join(sorted(images)) or "none"))
+        chosen = [t for t in tables if t[1] == image][-1:]
+    if not chosen:
+        raise Abort("log file %s has no Memory region table" % name
+                    + ("" if image is None else " for image %s" % image))
     rows = {}
-    for line in lines[start + 1:]:
+    unreadable = set()
+    for line in lines[chosen[0][0] + 1:]:
         match = ROW_RE.match(line)
         if not match:
-            break
+            bad = BAD_ROW_RE.match(line)
+            if bad is None:
+                break
+            unreadable.add(bad.group(1))
+            continue
         region = match.group(1)
         if region in rows:
             raise Abort("log file %s: region %s appears twice in the last table" % (name, region))
         rows[region] = int(match.group(2)) * UNIT_FACTOR[match.group(3)]
-    if not rows:
+    if not rows and not unreadable:
         raise Abort("log file %s: the last Memory region table has no rows" % name)
-    return rows
+    return rows, unreadable
 
 
 def validate_entry(label, entry):
@@ -171,9 +213,11 @@ def select_entry(boards, board, role_set):
     return sets[role_set]
 
 
-def sum_regions(table, regions, label, entry_label):
+def sum_regions(table, unreadable, regions, label, entry_label):
     total = 0
     for region in regions:
+        if region in unreadable:
+            raise Abort("row of region %s named in the %s budget of %s cannot be read" % (region, label, entry_label))
         if region not in table:
             raise Abort("region %s named in the %s budget of %s is not in the table; the table has: %s"
                         % (region, label, entry_label, ", ".join(sorted(table))))
@@ -194,10 +238,10 @@ def run(args):
     boards = load_budgets(budgets_path)
     entry = select_entry(boards, args.board, args.set)
     label = "%s/%s" % (args.board, args.set)
-    table = last_table(read_log(args.log), os.path.basename(args.log))
+    table, unreadable = last_table(read_log(args.log), os.path.basename(args.log), args.image)
     used = {
-        "flash": sum_regions(table, entry["flash_regions"], "flash", label),
-        "ram": sum_regions(table, entry["ram_regions"], "ram", label),
+        "flash": sum_regions(table, unreadable, entry["flash_regions"], "flash", label),
+        "ram": sum_regions(table, unreadable, entry["ram_regions"], "ram", label),
     }
     limits = {"flash": entry["flash_max"], "ram": entry["ram_max"]}
     provisional = set(entry.get("provisional", []))
@@ -221,10 +265,18 @@ def run(args):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Size check for obl-firmware.")
+    ap = argparse.ArgumentParser(
+        description="Size check for obl-firmware.", formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="Which table is measured: a log of one image is read from its last Memory region table (a two-pass\n"
+               "link prints more than one; the last is the final image). A log of a sysbuild build holds one table\n"
+               "per image, each after a line \"Performing build step for '<image>'\"; it may end with the table of\n"
+               "a bootloader, so it is refused (exit 2, the images are named) until --image NAME says which image\n"
+               "is the application. The image name is to be confirmed with the first build that uses sysbuild.")
     ap.add_argument("--log", help="build log that holds the Memory region table")
     ap.add_argument("--board", help="board target as written in budgets.toml, e.g. wio_tracker_l1/nrf52840")
     ap.add_argument("--set", default=DEFAULT_SET, help="role set (default: %s)" % DEFAULT_SET)
+    ap.add_argument("--image", help="image whose table is measured, for a sysbuild log with one table per image "
+                                    "(default: the last table of a log of one image)")
     ap.add_argument("--budgets", help="budgets file (default: budgets.toml next to this script)")
     ap.add_argument("--list-rules", action="store_true", help="print the rule ids and exit")
     args = ap.parse_args(argv)
