@@ -66,7 +66,7 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 - [ ] **CORE-01**: One thread owns `obl-core`; hardware events (time, fix, packet, command) reach it through one bounded queue, and the services carry out its actions. No firmware code decides message types, slots or race state
 - [ ] **CORE-02**: The firmware implements `obl-core`'s four port interfaces (crypto, keystore, random, storage) with PSA Crypto, Zephyr storage and the hardware random generator
 - [ ] **CORE-03**: Every event and action carries the device's own microsecond clock; this time unit contract is agreed with `obl-core`
-  - *Waits for `obl-core`* phase 2 (air and time base).
+  - *Waits for `obl-core`* Phase 4 (air timing and time base).
 - [ ] **CORE-04**: Features that depend on the protocol run against a stub of `obl-core` until the matching phase of `obl-core` delivers
 
 ### Roles
@@ -220,16 +220,119 @@ Deferred. Tracked but not in the current roadmap.
 
 ## Traceability
 
-Filled in when the roadmap is created.
+Created with the roadmap on 20 December 2026. Hardware measurement requirements sit in the phase whose design they decide (see the table in `ROADMAP.md`): TIME-04, TEST-02 and TEST-03 in Phase 4, PWR-05 in Phase 6, CMT-07 in Phase 7.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| STR-01 | Phase 1 | Pending |
+| STR-02 | Phase 1 | Pending |
+| STR-03 | Phase 1 | Pending |
+| STR-04 | Phase 1 | Pending |
+| STR-05 | Phase 1 | Pending |
+| STR-06 | Phase 1 | Pending |
+| STR-07 | Phase 1 | Pending |
+| STR-08 | Phase 11 | Pending |
+| BRD-01 | Phase 2 | Pending |
+| BRD-02 | Phase 2 | Pending |
+| BRD-03 | Phase 2 | Pending |
+| BRD-04 | Phase 2 | Pending |
+| BRD-05 | Phase 2 | Pending |
+| BRD-06 | Phase 2 | Pending |
+| UPD-01 | Phase 2 | Pending |
+| UPD-02 | Phase 2 | Pending |
+| UPD-03 | Phase 9 | Pending |
+| UPD-04 | Phase 10 | Pending |
+| UPD-05 | Phase 2 | Pending |
+| UPD-06 | Phase 9 | Pending |
+| UPD-07 | Phase 9 | Pending |
+| UPD-08 | Phase 2 | Pending |
+| UPD-09 | Phase 2 | Pending |
+| TIME-01 | Phase 3 | Pending |
+| TIME-02 | Phase 3 | Pending |
+| TIME-03 | Phase 5 | Pending |
+| TIME-04 | Phase 4 | Pending |
+| TIME-05 | Phase 4 | Pending |
+| TIME-06 | Phase 3 | Pending |
+| TIME-07 | Phase 3 | Pending |
+| RAD-01 | Phase 4 | Pending |
+| RAD-02 | Phase 4 | Pending |
+| RAD-03 | Phase 4 | Pending |
+| RAD-04 | Phase 4 | Pending |
+| RAD-05 | Phase 5 | Pending |
+| RAD-06 | Phase 4 | Pending |
+| CORE-01 | Phase 5 | Pending |
+| CORE-02 | Phase 5 | Pending |
+| CORE-03 | Phase 5 | Pending |
+| CORE-04 | Phase 5 | Pending |
+| ROLE-01 | Phase 7 | Pending |
+| ROLE-02 | Phase 5 | Pending |
+| ROLE-03 | Phase 7 | Pending |
+| ROLE-04 | Phase 10 | Pending |
+| ROLE-05 | Phase 8 | Pending |
+| ROLE-06 | Phase 10 | Pending |
+| ROLE-07 | Phase 10 | Pending |
+| JOIN-01 | Phase 7 | Pending |
+| JOIN-02 | Phase 8 | Pending |
+| JOIN-03 | Phase 8 | Pending |
+| JOIN-04 | Phase 8 | Pending |
+| JOIN-05 | Phase 8 | Pending |
+| JOIN-06 | Phase 8 | Pending |
+| UI-01 | Phase 7 | Pending |
+| UI-02 | Phase 7 | Pending |
+| UI-03 | Phase 7 | Pending |
+| UI-04 | Phase 7 | Pending |
+| UI-05 | Phase 7 | Pending |
+| UI-06 | Phase 7 | Pending |
+| UI-07 | Phase 7 | Pending |
+| UI-08 | Phase 7 | Pending |
+| ACT-01 | Phase 8 | Pending |
+| ACT-02 | Phase 8 | Pending |
+| ACT-03 | Phase 10 | Pending |
+| REC-01 | Phase 6 | Pending |
+| REC-02 | Phase 6 | Pending |
+| REC-03 | Phase 6 | Pending |
+| REC-04 | Phase 6 | Pending |
+| REC-05 | Phase 8 | Pending |
+| REC-06 | Phase 8 | Pending |
+| REC-07 | Phase 9 | Pending |
+| REC-08 | Phase 6 | Pending |
+| REC-09 | Phase 6 | Pending |
+| REC-10 | Phase 6 | Pending |
+| LINK-01 | Phase 7 | Pending |
+| LINK-02 | Phase 7 | Pending |
+| LINK-03 | Phase 7 | Pending |
+| CMT-01 | Phase 10 | Pending |
+| CMT-02 | Phase 10 | Pending |
+| CMT-03 | Phase 10 | Pending |
+| CMT-04 | Phase 10 | Pending |
+| CMT-05 | Phase 10 | Pending |
+| CMT-06 | Phase 10 | Pending |
+| CMT-07 | Phase 7 | Pending |
+| STN-01 | Phase 10 | Pending |
+| STN-02 | Phase 10 | Pending |
+| STN-03 | Phase 10 | Pending |
+| STN-04 | Phase 10 | Pending |
+| STN-05 | Phase 10 | Pending |
+| PWR-01 | Phase 6 | Pending |
+| PWR-02 | Phase 6 | Pending |
+| PWR-03 | Phase 6 | Pending |
+| PWR-04 | Phase 6 | Pending |
+| PWR-05 | Phase 6 | Pending |
+| DIAG-01 | Phase 9 | Pending |
+| DIAG-02 | Phase 9 | Pending |
+| DIAG-03 | Phase 9 | Pending |
+| DIAG-04 | Phase 9 | Pending |
+| DIAG-05 | Phase 9 | Pending |
+| DIAG-06 | Phase 9 | Pending |
+| TEST-01 | Phase 5 | Pending |
+| TEST-02 | Phase 4 | Pending |
+| TEST-03 | Phase 4 | Pending |
 
 **Coverage:**
 - v1 requirements: 103 total
-- Mapped to phases: 0
-- Unmapped: 103
+- Mapped to phases: 103
+- Unmapped: 0
 
 ---
 *Requirements defined: 20 December 2026*
-*Last updated: 20 December 2026 after scoping*
+*Last updated: 20 December 2026 after roadmap creation*
