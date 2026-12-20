@@ -4,15 +4,16 @@ milestone: v1.0
 current_phase: 1
 current_phase_name: Structure and checks
 status: planning
-last_updated: "2026-12-20"
+stopped_at: Phase 1 context gathered
+last_updated: "2026-12-20T01:50:19.012Z"
 last_activity: 2026-12-20
 last_activity_desc: Roadmap created
+state_head: b3b3e2ede49a254ec3ee0839aee68f5461290b0d
 progress:
   total_phases: 11
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
-  percent: 0
 ---
 
 # Project State
@@ -36,6 +37,7 @@ Progress: [░░░░░░░░░░] 0%
 ## Performance Metrics
 
 **Velocity:**
+
 - Total plans completed: 0
 - Average duration: -
 - Total execution time: 0 hours
@@ -59,6 +61,7 @@ Recent decisions affecting current work:
 - [Roadmap, 20 Dec 2026]: no separate bench phase; the bench rig starts in Phase 3, Phase 4 owns TIME-04, TEST-02 and TEST-03, and Phases 6, 7 and 11 repeat the 1000-send test
 - [Roadmap, 20 Dec 2026]: power (PWR-01 to PWR-05) sits with storage in Phase 6, because the critical low-battery step closes the open record block
 - [Roadmap, 20 Dec 2026]: joining, read-out and crew actions are Phase 8, apart from Phase 7, because they wait for `obl-core` Phase 7
+- [Phase 1 context, 20 Dec 2026]: based on specification v0.7.1, exact `obl-core` commit pinned; Phase 1 builds `native_sim`, the Wio Tracker L1 and a small T-Beam 1W board; the RAK4631 is built only, from Phase 2; the update copy lies in external flash on the Wio (image under about 640 KB); folders grow per phase; firmware version 0.1.0; container with the CI image for `native_sim`
 - [Init, 20 Dec 2026]: MCUboot is the bootloader on every device; a station can also be updated by cable; the first version includes long-race mode, crew actions, radio test mode and slipway read-out
 
 ### Pending Todos
@@ -84,6 +87,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-20
-Stopped at: Roadmap created, waiting for the owner's approval
-Resume file: None
+Last session: 2026-12-20T01:50:19.002Z
+Stopped at: Phase 1 context gathered
+Resume file: .planning/phases/01-structure-and-checks/01-CONTEXT.md
