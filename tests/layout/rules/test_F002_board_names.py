@@ -3,7 +3,7 @@
 
 import unittest
 
-from _fixtures import LayoutCase, put, put_c
+from _fixtures import LayoutCase, put, put_c, put_overlay
 
 TARGET = "subsys/svc_b/svc_b.c"
 
@@ -57,9 +57,8 @@ class F002Tests(LayoutCase):
 
     def test_F002_name_derived_from_an_overlay_without_its_chip_tokens(self):
         self.board_names = []
-        put(self.tree, "app/boards/foo_board_nrf52840.overlay", "/* overlay */\n")
-        put(self.tree, "app/boards/qux_unit_native_64.overlay", "/* overlay */\n")
-        self.add_folder("app/boards")
+        put_overlay(self.tree, "app/boards/foo_board_nrf52840.overlay")
+        put_overlay(self.tree, "app/boards/qux_unit_native_64.overlay")
         self.write_table()
         self.write("int foo_board;\n")
         self.expect_at("F002", TARGET, 2)
@@ -72,9 +71,8 @@ class F002Tests(LayoutCase):
 
     def test_F002_names_of_the_real_overlays_are_derived(self):
         self.board_names = []
-        put(self.tree, "app/boards/native_sim_native_64.overlay", "/* overlay */\n")
-        put(self.tree, "app/boards/wio_tracker_l1_nrf52840.overlay", "/* overlay */\n")
-        self.add_folder("app/boards")
+        put_overlay(self.tree, "app/boards/native_sim_native_64.overlay")
+        put_overlay(self.tree, "app/boards/wio_tracker_l1_nrf52840.overlay")
         self.write_table()
         self.write("int native_sim; int wio_tracker_l1;\n")
         code, out = self.run_check()
@@ -118,6 +116,11 @@ class F002Tests(LayoutCase):
 
     def test_F002_empty_short_list_with_no_board_folder_finds_nothing(self):
         self.board_names = []
+        for rel in ("app/boards/native_sim_native_64.overlay", "boards/lilygo/t_beam_1w/t_beam_1w_procpu.dts",
+                    "dts/bindings/board/obl,board.yaml"):
+            (self.tree / rel).unlink()
+        self.folders = [f for f in self.folders if f[0] not in ("app/boards", "boards/lilygo/t_beam_1w",
+                                                                "dts/bindings/board")]
         self.write_table()
         self.write("int native_sim;\n")
         self.expect_clean()

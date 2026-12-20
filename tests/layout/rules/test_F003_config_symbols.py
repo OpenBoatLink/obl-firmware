@@ -76,7 +76,8 @@ class F003Tests(LayoutCase):
         put_c(self.tree, "boards/acme/b1_board/b1.h", "#if CONFIG_BOARD_B1\n#endif\n")
         self.add_folder("boards/acme/b1_board")
         self.write_table()
-        self.expect_clean()
+        # F015 refuses the C header itself; the one finding line shows that F003 did not scan it
+        self.expect_only("F015", "boards/acme/b1_board/b1.h")
 
 
 if __name__ == "__main__":

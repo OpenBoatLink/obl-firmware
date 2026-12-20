@@ -59,6 +59,10 @@ RULES = [
     ("F009", "Every folder that holds files is listed in layout.toml with a one-line purpose, "
              "and every listed folder exists and holds a file."),
     ("F012", "No heap call (malloc, calloc, realloc, free, k_malloc, k_heap_alloc and their relatives) in our folders."),
+    ("F014", "A folder holds at most 20 source files (direct children of the listed source types)."),
+    ("F015", "boards/ and dts/ hold no C or C++ code."),
+    ("F017", "Every board overlay and board devicetree has an obl_board node with compatible obl,board, "
+             "and every obl, compatible it uses has a binding file below dts/bindings."),
 ]
 
 KINDS = ("plain", "driver", "bus", "service", "glue", "role", "app")
@@ -83,12 +87,23 @@ RULE_DEFAULTS = {
     "board_symbol_prefixes": ["CONFIG_BOARD_", "CONFIG_SOC_", "CONFIG_ARCH_"],
     "non_component_roots": ["tests", "tools", "boards", "dts", "docs"],
 }
-# Keys of [boards]; the three paths are read by later rules as well.
+# Keys of [boards]; the paths and the node names are read by F002 and F017.
 BOARD_DEFAULTS = {
     "extra_names": [],
     "soc_tokens": [],
     "overlay_dirs": ["app/boards"],
     "dts_roots": ["boards"],
+    "node_label": "obl_board",
+    "binding_root": "dts/bindings",
+    "compatible_prefix": "obl,",
+    "board_compatible": "obl,board",
+}
+# Keys of [limits]: F014 counts the source extensions, F015 refuses the C extensions below the roots.
+LIMIT_DEFAULTS = {
+    "max_source_files": 20,
+    "source_extensions": [".c", ".h", ".py", ".cmake", ".dts", ".dtsi", ".overlay"],
+    "c_extensions": [".c", ".h", ".cc", ".cpp", ".hpp", ".S"],
+    "no_c_roots": ["boards", "dts"],
 }
 
 MIN_BOARD_NAME = 4
@@ -115,13 +130,14 @@ class Component:
 class Table:
     """The content of layout.toml after validation."""
 
-    def __init__(self, skip_names, skip_prefixes, folders, components, rules, boards):
+    def __init__(self, skip_names, skip_prefixes, folders, components, rules, boards, limits):
         self.skip_names = skip_names
         self.skip_prefixes = skip_prefixes
         self.folders = folders  # list of (path, purpose), in file order
         self.components = components  # list of Component, in file order
         self.rules = rules  # [rules] with the defaults filled in
         self.boards = boards  # [boards] with the defaults filled in
+        self.limits = limits  # [limits] with the defaults filled in
         self.by_name = {c.name: c for c in components}
         self.by_header = {c.public_header: c for c in components if c.public_header}
 
@@ -222,8 +238,24 @@ def load_table(root):
         if not all(safe_rel(p) and p != "." for p in boards[key]):
             raise LayoutAbort(f"{TOML_PATH}: [boards] {key} holds a path that is not a safe relative path")
 
+    if not IDENT_RE.match(boards["node_label"]):
+        raise LayoutAbort(f"{TOML_PATH}: [boards] node_label must be a devicetree label")
+    if not safe_rel(boards["binding_root"]) or boards["binding_root"] == ".":
+        raise LayoutAbort(f"{TOML_PATH}: [boards] binding_root is not a safe relative path")
+    for key in ("compatible_prefix", "board_compatible"):
+        if not boards[key].strip():
+            raise LayoutAbort(f"{TOML_PATH}: [boards] {key} must not be empty")
+    limits = _settings(data, "limits", LIMIT_DEFAULTS)
+    if limits["max_source_files"] < 1:
+        raise LayoutAbort(f"{TOML_PATH}: [limits] max_source_files must be a whole number of at least 1")
+    for key in ("source_extensions", "c_extensions"):
+        if not limits[key] or not all(len(e) > 1 and e.startswith(".") and "/" not in e for e in limits[key]):
+            raise LayoutAbort(f"{TOML_PATH}: [limits] {key} must list extensions that start with a dot")
+    if not all(safe_rel(p) and p != "." for p in limits["no_c_roots"]):
+        raise LayoutAbort(f"{TOML_PATH}: [limits] no_c_roots holds a path that is not a safe relative path")
+
     components = _load_components(data)
-    return Table(skip_names, skip_prefixes, folders, components, rules, boards)
+    return Table(skip_names, skip_prefixes, folders, components, rules, boards, limits)
 
 
 def _settings(data, key, defaults):
@@ -234,7 +266,10 @@ def _settings(data, key, defaults):
     out = {}
     for name, default in defaults.items():
         value = raw.get(name, default)
-        if isinstance(default, str):
+        if isinstance(default, int):
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise LayoutAbort(f"{TOML_PATH}: [{key}] {name} must be a whole number")
+        elif isinstance(default, str):
             if not isinstance(value, str):
                 raise LayoutAbort(f"{TOML_PATH}: [{key}] {name} must be a string")
         elif not isinstance(value, list) or not all(isinstance(v, str) for v in value):
@@ -351,6 +386,50 @@ def walk_folders(root, scan):
             found.add(rel)
             nfiles += count
     return found, nfiles
+
+
+def walk_tree(root, scan):
+    """Return a list of (folder, names): every directory below root that directly contains at least one
+    regular file (symbolic links are not followed or counted), as a relative forward-slash path ("." for
+    the root) with the sorted names of its files. The skip lists apply as in walk_folders. The list is
+    sorted by folder."""
+
+    def fail(err):
+        raise LayoutAbort("a folder cannot be read")
+
+    found = []
+    root = Path(root)
+    for dirpath, dirnames, filenames in os.walk(root, topdown=True, onerror=fail):
+        dirnames[:] = sorted(d for d in dirnames if not _skipped(d, scan))
+        here = Path(dirpath)
+        names = sorted(f for f in filenames if (here / f).is_file() and not (here / f).is_symlink())
+        if names:
+            found.append((here.relative_to(root).as_posix(), names))
+    found.sort(key=lambda item: item[0])
+    return found
+
+
+def _ext(name):
+    return os.path.splitext(name)[1].lower()
+
+
+def _join(folder, name):
+    return name if folder == "." else f"{folder}/{name}"
+
+
+def board_files(root, table):
+    """The board files, sorted: every .overlay file below a folder of [boards] overlay_dirs and every
+    .dts file below a folder of [boards] dts_roots."""
+    found = set()
+    for folder, names in walk_tree(root, table):
+        for name in names:
+            rel = _join(folder, name)
+            ext = _ext(name)
+            if ext == ".overlay" and any(_inside(rel, d) for d in table.boards["overlay_dirs"]):
+                found.add(rel)
+            elif ext == ".dts" and any(_inside(rel, d) for d in table.boards["dts_roots"]):
+                found.add(rel)
+    return sorted(found)
 
 
 # ------------------------------------------------------------------ sources
@@ -647,6 +726,7 @@ class Layout:
         self.check_components()
         sources = iter_sources(self.root, self.table)
         self.nsources = len(sources)
+        self.tree = walk_tree(self.root, self.table)
         self.compile_patterns()
         public_dir = self.rules["public_dir"]
         # headers inside a component folder: the candidates for "private header named from outside"
@@ -656,6 +736,9 @@ class Layout:
             text = read_source(self.root / rel, rel)
             scan = scan_text(text)
             self.check_file(rel, comp, scan)
+        self.rule_F014()
+        self.rule_F015()
+        self.rule_F017()
 
     def check_folders(self, existing):
         """F009, in both directions."""
@@ -838,6 +921,115 @@ class Layout:
         for rx in (self.heap_paren_re, self.heap_alias_re):
             for m in rx.finditer(code):
                 self.add("F012", rel, f"heap call {m.group('name')}", scan.line_at[m.start('name')])
+
+    # ---- F014, F015
+
+    def rule_F014(self):
+        limits = self.table.limits
+        exts = {e.lower() for e in limits["source_extensions"]}
+        most = limits["max_source_files"]
+        for folder, names in self.tree:
+            count = sum(1 for name in names if _ext(name) in exts)
+            if count > most:
+                self.add("F014", folder, f"{count} source files, at most {most} allowed")
+
+    def rule_F015(self):
+        exts = {e.lower() for e in self.table.limits["c_extensions"]}
+        roots = self.table.limits["no_c_roots"]
+        for folder, names in self.tree:
+            if not any(_inside(folder, r) for r in roots):
+                continue
+            for name in names:
+                if _ext(name) in exts:
+                    self.add("F015", _join(folder, name), "C code below boards or dts")
+
+    # ---- F017
+
+    def rule_F017(self):
+        boards = self.table.boards
+        label = re.escape(boards["node_label"])
+        node_re = re.compile(r"(?<![A-Za-z0-9_,.+@&#?-])%s[ \t\n]*(?P<end>:|\{)" % label)
+        compat_re = re.compile(r"(?<![A-Za-z0-9_,.+#?-])compatible[ \t\n]*=[ \t\n]*(?P<value>[^;]*);")
+        string_re = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
+        want = boards["board_compatible"]
+        prefix = boards["compatible_prefix"]
+        bindings = self.binding_files()
+        for rel in board_files(self.root, self.table):
+            scan = scan_text(read_source(self.root / rel, rel))
+            code, strs = scan.code, scan.strs
+            nodes = 0
+            for m in node_re.finditer(code):
+                if m.group("end") == "{":
+                    brace = m.end() - 1
+                else:
+                    brace = self._open_brace(code, m.end())
+                    if brace < 0:
+                        continue
+                nodes += 1
+                close = self._close_brace(code, brace)
+                if not self._node_has_compatible(code, strs, brace + 1, close, compat_re, string_re, want):
+                    self.add("F017", rel, f"{boards['node_label']} node does not use compatible {want}",
+                             scan.line_at[m.start()])
+            if nodes == 0:
+                self.add("F017", rel, f"board file has no {boards['node_label']} node")
+            for m in compat_re.finditer(strs):
+                for sm in string_re.finditer(m.group("value")):
+                    name = sm.group(1)
+                    if name.startswith(prefix) and not self.has_binding(bindings, name):
+                        self.add("F017", rel, f"compatible {name} has no binding below {boards['binding_root']}",
+                                 scan.line_at[m.start()])
+
+    @staticmethod
+    def _open_brace(code, start):
+        """Index of the opening brace of a node whose label ends at start, or -1 when a semicolon comes first."""
+        for index in range(start, len(code)):
+            if code[index] == "{":
+                return index
+            if code[index] == ";":
+                return -1
+        return -1
+
+    @staticmethod
+    def _close_brace(code, brace):
+        """Index of the brace that closes the one at index brace (len(code) when it is never closed)."""
+        depth = 0
+        for index in range(brace, len(code)):
+            if code[index] == "{":
+                depth += 1
+            elif code[index] == "}":
+                depth -= 1
+                if depth == 0:
+                    return index
+        return len(code)
+
+    @staticmethod
+    def _node_has_compatible(code, strs, start, end, compat_re, string_re, want):
+        """True when a compatible property of the node itself (not of a child node) lists want."""
+        for m in compat_re.finditer(strs, start, end):
+            body = code[start:m.start()]
+            if body.count("{") - body.count("}") != 0:
+                continue
+            if want in (sm.group(1) for sm in string_re.finditer(m.group("value"))):
+                return True
+        return False
+
+    def binding_files(self):
+        """Map of a file name (without .yaml) to the texts of the binding files of that name below binding_root."""
+        found = {}
+        root = self.table.boards["binding_root"]
+        for folder, names in self.tree:
+            if not _inside(folder, root):
+                continue
+            for name in names:
+                if name.endswith(".yaml"):
+                    rel = _join(folder, name)
+                    found.setdefault(name[:-len(".yaml")], []).append(read_source(self.root / rel, rel))
+        return found
+
+    @staticmethod
+    def has_binding(bindings, name):
+        line = re.compile(r"^[ \t]*compatible[ \t]*:[ \t]*([\"']?)%s\1[ \t]*(?:#.*)?$" % re.escape(name), re.M)
+        return any(line.search(text) for text in bindings.get(name, []))
 
     # ---- F008
 

@@ -102,6 +102,29 @@ extra_names = ["native_sim", "wio_tracker_l1", "t_beam_1w", "rak4631"]
 # Trailing tokens of an overlay file name that name the chip or the build target,
 # not the board: wio_tracker_l1_nrf52840 is the board wio_tracker_l1.
 soc_tokens = ["nrf52840", "esp32s3", "procpu", "appcpu", "native", "64", "32"]
+# F017: where the board files are. Every .overlay file below overlay_dirs and every .dts
+# file below dts_roots must hold a node with the label node_label whose compatible list
+# holds board_compatible (the one place where a board states its roles, ARCHITECTURE
+# section 5). Every compatible string that starts with compatible_prefix needs a binding
+# file <string>.yaml below binding_root that carries a "compatible:" line with that string.
+overlay_dirs = ["app/boards"]
+dts_roots = ["boards"]
+node_label = "obl_board"
+binding_root = "dts/bindings"
+compatible_prefix = "obl,"
+board_compatible = "obl,board"
+
+[limits]
+# F014: a folder holds at most max_source_files files of the listed source types, counted
+# among its direct children only. 20 is the limit of STR-01; a folder that needs more is
+# split by kind. The extensions are the file types that hold our code and devicetree text;
+# text, data and generated files do not count.
+max_source_files = 20
+source_extensions = [".c", ".h", ".py", ".cmake", ".dts", ".dtsi", ".overlay"]
+# F015: boards/ and dts/ hold devicetree, bindings and build text only. C and C++ code
+# belongs in drivers/ or subsys/, where the layout rules reach it.
+c_extensions = [".c", ".h", ".cc", ".cpp", ".hpp", ".S"]
+no_c_roots = ["boards", "dts"]
 
 # -------------------------------------------------------------- components
 # One row per component: name (lower case), path (a folder that exists), level

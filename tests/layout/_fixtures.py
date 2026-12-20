@@ -43,6 +43,9 @@ GOOD_FOLDERS = [
     ("roles/x", "Role x."),
     ("roles/y", "Role y."),
     ("app", "The application."),
+    ("app/boards", "One overlay per board target."),
+    ("boards/lilygo/t_beam_1w", "The board files of one board."),
+    ("dts/bindings/board", "The binding of the obl_board node."),
 ]
 
 APP_REASON = "The application prints the library version through obl/base.h in Phase 1."
@@ -93,6 +96,31 @@ GOOD_SOURCES = {
     "roles/y/role_y.c": "#include <obl/base.h>\n#include <oblfw/engine.h>\n#include <oblfw/svc_a.h>\n\nint oblfw_role_y_ok(void) { return 1; }\n",
     "app/main.c": "#include <zephyr/sys/printk.h>\n#include <obl/base.h>\n\nint main(void) { return 0; }\n",
 }
+
+BOARD_SPDX = "/* %s */\n" % SPDX
+
+
+def board_node(label=True, compatible='"obl,board"', roles=("role-boat",), name="obl-board"):
+    """The text of one obl_board node in a devicetree file (without the SPDX line).
+
+    label=True writes the label form "obl_board: obl-board {", label=False the node name form
+    "obl_board {". compatible is the property value as written, with its quotes.
+    """
+    head = "obl_board: %s {" % name if label else "obl_board {"
+    body = "\t\tcompatible = %s;\n" % compatible if compatible else ""
+    body += "".join("\t\t%s;\n" % r for r in roles)
+    return "/ {\n\t%s\n%s\t};\n};\n" % (head, body)
+
+
+GOOD_OVERLAY = "app/boards/native_sim_native_64.overlay"
+GOOD_DTS = "boards/lilygo/t_beam_1w/t_beam_1w_procpu.dts"
+GOOD_BINDING = "dts/bindings/board/obl,board.yaml"
+GOOD_BOARD_FILES = {
+    GOOD_OVERLAY: board_node(),
+    GOOD_DTS: "/dts-v1/;\n\n" + board_node(),
+}
+GOOD_BINDING_TEXT = 'description: The board node.\n\ncompatible: "obl,board"\n'
+
 GOOD_HEADERS = ["frame.h", "radio.h", "bus.h", "svc_a.h", "svc_b.h", "engine.h"]
 
 # The short list of board names and the trailing tokens of an overlay file stem in the clean tree.
@@ -130,11 +158,12 @@ def _toml_value(value):
     return '"%s"' % str(value).replace("\\", "\\\\").replace('"', '\\"')
 
 
-def render_layout_toml(folders, components=None, extra="", boards=None):
+def render_layout_toml(folders, components=None, extra="", boards=None, boards_extra=""):
     """Return the text of a layout.toml: folder rows, [rules], [boards], component rows, then extra.
 
     components is a list of dicts (see component()); the default is the one app component.
-    boards is the short list of board names (default GOOD_BOARD_NAMES).
+    boards is the short list of board names (default GOOD_BOARD_NAMES); boards_extra is more text
+    for the [boards] table (one "key = value" line each).
     """
     if components is None:
         components = [component("app", "app", 7, "app", "", ["*"], True, APP_REASON)]
@@ -150,6 +179,7 @@ def render_layout_toml(folders, components=None, extra="", boards=None):
     out.append('heap_names = ["malloc", "calloc", "realloc", "free", "aligned_alloc", "k_malloc", "k_calloc", '
                '"k_free", "k_heap_alloc", "k_heap_aligned_alloc", "k_heap_free"]\n')
     out.append('\n[boards]\nextra_names = %s\nsoc_tokens = %s\n' % (_toml_value(names), _toml_value(GOOD_SOC_TOKENS)))
+    out.append(boards_extra)
     for row in components:
         out.append("\n[[component]]\n")
         for key, value in row.items():
@@ -185,6 +215,20 @@ def build_good_tree(root):
         put_source(root, "include/oblfw/" + name, "#ifndef %s\n#define %s\n#endif\n" % (guard, guard))
     for rel, body in GOOD_SOURCES.items():
         put_source(root, rel, body)
+    for rel, body in GOOD_BOARD_FILES.items():
+        put_source(root, rel, body)
+    put_source(root, GOOD_BINDING, GOOD_BINDING_TEXT)
+
+
+def put_overlay(root, rel, node=None):
+    """Write a board overlay with the SPDX line and an obl_board node (the node text of board_node() by default)."""
+    put_source(root, rel, board_node() if node is None else node)
+
+
+def fill(root, folder, count, ext=".py", prefix="s"):
+    """Write count tagged files prefix01<ext>, prefix02<ext>, ... directly into folder."""
+    for number in range(1, count + 1):
+        put_source(root, "%s/%s%02d%s" % (folder, prefix, number, ext), "")
 
 
 def put_c(root, rel, body):
@@ -237,6 +281,7 @@ class LayoutCase(unittest.TestCase):
         self.components = copy.deepcopy(GOOD_COMPONENTS)
         self.board_names = list(GOOD_BOARD_NAMES)
         self.extra = ""
+        self.boards_extra = ""
 
     def run_check(self, tree=None):
         return run_layout(tree or self.tree)
@@ -260,9 +305,9 @@ class LayoutCase(unittest.TestCase):
         self.folders.append((path, purpose))
 
     def write_table(self):
-        """Write layout.toml again from self.folders, self.components, self.board_names and self.extra."""
+        """Write layout.toml again from self.folders, self.components, self.board_names, self.extra and self.boards_extra."""
         put(self.tree, "tools/lint/layout.toml",
-            render_layout_toml(self.folders, self.components, self.extra, self.board_names))
+            render_layout_toml(self.folders, self.components, self.extra, self.board_names, self.boards_extra))
 
     def _assert_no_absolute_path(self, out):
         self.assertNotIn(str(self.tree), out, "output holds the absolute path of the tree")
