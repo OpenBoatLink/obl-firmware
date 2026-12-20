@@ -627,6 +627,30 @@ class LimitTests(unittest.TestCase):
                 self.assertNotIn("Traceback", out + err)
 
 
+class RealDevContainerTests(unittest.TestCase):
+    """The real dev container trusts only the repository folder it works in, not every folder."""
+
+    def setUp(self):
+        self.data = json.loads((REPO / ".devcontainer" / "devcontainer.json").read_text(encoding="utf-8"))
+
+    def test_git_ownership_check_is_not_switched_off_for_every_folder(self):
+        command = self.data["postCreateCommand"]
+        self.assertNotIn("'*'", command)
+        self.assertNotIn('"*"', command)
+        self.assertNotRegex(command, r"safe\.directory\s+\*")
+
+    def test_the_trusted_folder_is_the_workspace_folder_of_the_container(self):
+        command = self.data["postCreateCommand"]
+        self.assertIn("safe.directory", command)
+        self.assertIn(self.data["workspaceFolder"], command)
+
+    def test_the_readme_names_the_folder_layout_that_the_container_needs(self):
+        text = (REPO / "README.md").read_text(encoding="utf-8")
+        self.assertIn("ws/obl-firmware", text)
+        self.assertTrue(self.data["workspaceFolder"].endswith("/ws/obl-firmware"))
+        self.assertIn("must lie in `ws/obl-firmware`", text)
+
+
 class OutputTests(SetupCase):
     def test_output_is_sorted_and_stable(self):
         self.ci("  contents: read\n", "  contents: write\n")

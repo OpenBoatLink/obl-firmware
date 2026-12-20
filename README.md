@@ -67,7 +67,7 @@ Each folder may use only the folders below it. A script checks this on every com
 
 ## Build
 
-Board builds and flashing run directly on your PC, on any operating system, with Zephyr SDK 1.0.1. Only `native_sim` and the tests need Linux or the container: `.devcontainer/` describes a container with the same image as CI (on Linux it is optional), so the PC and CI have the same versions.
+Board builds and flashing run directly on your PC, on any operating system, with Zephyr SDK 1.0.1. Only `native_sim` and the tests need Linux or the container: `.devcontainer/` describes a container with the same image as CI (on Linux it is optional), so the PC and CI have the same versions. The container mounts the folder above the repository as `ws`, so the repository must lie in `ws/obl-firmware` (the layout that `west init` creates); git trusts only that folder.
 
 Install `west` first (`pip install west`; the check tools need Python 3.11 or newer and use the standard library only). Then set up the workspace:
 

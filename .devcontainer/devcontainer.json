@@ -6,5 +6,5 @@
   },
   "workspaceMount": "source=${localWorkspaceFolder}/..,target=/workspaces/ws,type=bind",
   "workspaceFolder": "/workspaces/ws/obl-firmware",
-  "postCreateCommand": "git config --global --add safe.directory '*'"
+  "postCreateCommand": "git config --global --add safe.directory /workspaces/ws/obl-firmware"
 }
