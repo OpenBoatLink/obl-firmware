@@ -13,8 +13,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from _fixtures import (GEN_PY, GOOD_FOLDERS, LAYOUT_PY, REPO, LayoutCase, build_good_tree, put,
-                       render_layout_toml, run_layout)
+from _fixtures import (GEN_PY, GOOD_FOLDERS, LAYOUT_PY, REPO, LayoutCase, build_good_tree, load_layout_module,
+                       main_that_hits_a_limit, put, render_layout_toml, run_layout)
 
 SNAPSHOT_SKIP = (".git", ".planning", "__pycache__")
 _SNAPSHOT = {}
@@ -165,6 +165,18 @@ class CannotRunTests(LayoutCase):
             self.assertIn(old, original)
             toml.write_bytes(original.replace(old, new, 1).encode("utf-8"))
             self.assertIn(message, self.expect_cannot_run(), message)
+
+    def test_F000_a_limit_of_the_interpreter_ends_in_exit_2_with_one_line(self):
+        """A RecursionError or MemoryError is a tool limit, not a finding: exit 2, one F000 line, no traceback."""
+        layout = load_layout_module()
+        for exc in (RecursionError, MemoryError):
+            with self.subTest(exc.__name__):
+                code, out, err = main_that_hits_a_limit(layout, layout.Layout, "run", ["--root", str(self.tree)], exc)
+                self.assertEqual(code, 2, (out, err))
+                self.assertEqual(len(out.splitlines()), 1, out)
+                self.assertTrue(out.startswith("F000 "), out)
+                self.assertNotIn("Traceback", out + err)
+                self.assertNotIn(str(self.tree), out + err)
 
     def test_F000_python_without_tomllib(self):
         """A Python older than 3.11 has no tomllib: both tools exit 2 with one line."""

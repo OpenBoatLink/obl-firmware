@@ -338,6 +338,27 @@ class OutputTests(MeasureCase):
 
 
 @unittest.skipIf(tomllib is None, "Python 3.11 or newer is required")
+class LimitTests(unittest.TestCase):
+    def test_a_limit_of_the_interpreter_ends_in_exit_2_with_one_line(self):
+        import contextlib
+        import importlib.util
+        import io
+        from unittest import mock
+        spec = importlib.util.spec_from_file_location("oblfw_measure_under_test", str(MEASURE_PY))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for exc in (RecursionError, MemoryError):
+            with self.subTest(exc.__name__):
+                out, err = io.StringIO(), io.StringIO()
+                with mock.patch.object(module, "run", side_effect=exc("limit")), \
+                        contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    code = module.main(["--log", "x", "--board", BOARD])
+                self.assertEqual(code, 2, (out.getvalue(), err.getvalue()))
+                self.assertEqual(len(out.getvalue().splitlines()), 1, out.getvalue())
+                self.assertTrue(out.getvalue().startswith("B000 "), out.getvalue())
+                self.assertNotIn("Traceback", out.getvalue() + err.getvalue())
+
+
 class RealBudgetsTests(MeasureCase):
     WIO = "wio_tracker_l1/nrf52840"
     TBEAM = "t_beam_1w/esp32s3/procpu"

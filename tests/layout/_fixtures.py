@@ -307,6 +307,31 @@ def load_layout_module():
     return module
 
 
+def load_tool_module(path, name):
+    """Import a tool script by path (for tests that run main() in this process)."""
+    spec = importlib.util.spec_from_file_location(name, str(path))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def main_that_hits_a_limit(module, target, attr, argv, exc=RecursionError):
+    """Run module.main(argv) in this process while target.attr raises exc; return (exit code, stdout, stderr).
+
+    This stands for a limit of the interpreter that no one foresaw: the tool must still end with its
+    exit code 2 and one line, and never with a traceback. When main() does not catch the exception,
+    it reaches the test and the test fails.
+    """
+    import contextlib
+    import io
+    from unittest import mock
+    out, err = io.StringIO(), io.StringIO()
+    with mock.patch.object(target, attr, side_effect=exc("limit")), \
+            contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = module.main(argv)
+    return code, out.getvalue(), err.getvalue()
+
+
 FINDING_RE = re.compile(r"^(F[0-9]{3}) ")
 
 

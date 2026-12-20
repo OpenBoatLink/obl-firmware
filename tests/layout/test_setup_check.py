@@ -15,7 +15,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from _fixtures import REPO
+from _fixtures import REPO, load_tool_module, main_that_hits_a_limit
 
 SETUP_PY = REPO / "tools" / "lint" / "setup_check.py"
 
@@ -613,6 +613,18 @@ class CannotRunTests(SetupCase):
         code, out = self.run_tool()
         self.assertEqual(code, 2, out)
         self.assertTrue(out.startswith("S000 "), out)
+
+
+class LimitTests(unittest.TestCase):
+    def test_a_limit_of_the_interpreter_ends_in_exit_2_with_one_line(self):
+        module = load_tool_module(SETUP_PY, "oblfw_setup_under_test")
+        for exc in (RecursionError, MemoryError):
+            with self.subTest(exc.__name__):
+                code, out, err = main_that_hits_a_limit(module, module, "run", ["--root", "."], exc)
+                self.assertEqual(code, 2, (out, err))
+                self.assertEqual(len(out.splitlines()), 1, out)
+                self.assertTrue(out.startswith("S000 "), out)
+                self.assertNotIn("Traceback", out + err)
 
 
 class OutputTests(SetupCase):

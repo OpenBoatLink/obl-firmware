@@ -180,6 +180,9 @@ def main(argv=None):
     except GenError as exc:
         print("gen_architecture: %s" % exc, file=sys.stderr)
         return 2
+    except (RecursionError, MemoryError):
+        print("gen_architecture: internal limit reached while reading a file", file=sys.stderr)
+        return 2
 
     if args.check:
         if current != expected:

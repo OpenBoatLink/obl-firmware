@@ -603,6 +603,9 @@ def main(argv=None):
     except Abort as exc:
         print("S000 %s" % exc)
         return 2
+    except (RecursionError, MemoryError):
+        print("S000 internal limit reached while reading a file")
+        return 2
     findings = sorted(set(findings), key=lambda f: (f[0], f[1] or 0, f[2], f[3]))
     for path, line, rule, message in findings:
         where = path if line is None else "%s:%d" % (path, line)

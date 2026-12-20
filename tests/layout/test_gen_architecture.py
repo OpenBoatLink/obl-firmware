@@ -6,7 +6,8 @@ import unittest
 from pathlib import Path
 
 from _fixtures import (GEN_PY, GOOD_FOLDERS, MARKER_BEGIN, MARKER_END, REPO, LayoutCase, build_good_tree,
-                       put, render_architecture, render_layout_toml, render_table, run_tool)
+                       load_tool_module, main_that_hits_a_limit, put, render_architecture, render_layout_toml,
+                       render_table, run_tool)
 
 DOC = "docs/architecture.md"
 TOML = "tools/lint/layout.toml"
@@ -154,6 +155,17 @@ class GenArchitectureTests(LayoutCase):
         self.mutate(TOML, lambda t: t.replace("Architecture text.", "Changed text."))
         self.assertEqual(self.gen()[0], 0)
         self.assertEqual([p.name for p in (self.tree / "docs").iterdir()], ["architecture.md"])
+
+    def test_a_limit_of_the_interpreter_ends_in_exit_2_with_one_line(self):
+        module = load_tool_module(GEN_PY, "oblfw_gen_under_test")
+        for exc in (RecursionError, MemoryError):
+            with self.subTest(exc.__name__):
+                code, out, err = main_that_hits_a_limit(module, module, "load_folders",
+                                                        ["--root", str(self.tree), "--check"], exc)
+                self.assertEqual(code, 2, (out, err))
+                self.assertEqual(len(err.splitlines()), 1, err)
+                self.assertTrue(err.startswith("gen_architecture: "), err)
+                self.assertNotIn("Traceback", out + err)
 
     def test_repository_passes_check(self):
         code, out, err = run_tool(GEN_PY, REPO, "--check")

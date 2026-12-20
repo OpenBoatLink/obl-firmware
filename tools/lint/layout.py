@@ -574,6 +574,7 @@ def kconfig_definitions(text):
 
 _LICENCE_TOKEN_RE = re.compile(r"[ \t]*(?:(?P<paren>[()])|(?P<word>[A-Za-z0-9.+-]+))")
 _OPERATORS = ("AND", "OR", "WITH")
+LICENCE_MAX_DEPTH = 50  # brackets inside brackets; a deeper expression is a syntax error, not a crash
 
 
 def parse_licence(text):
@@ -596,7 +597,7 @@ def parse_licence(text):
             pos += 1
     if not tokens:
         return None
-    state = {"i": 0}
+    state = {"i": 0, "depth": 0}
 
     def peek():
         return tokens[state["i"]] if state["i"] < len(tokens) else None
@@ -612,7 +613,11 @@ def parse_licence(text):
     def factor():
         token = take()
         if token == "(":
+            state["depth"] += 1
+            if state["depth"] > LICENCE_MAX_DEPTH:
+                return None
             node = expression()
+            state["depth"] -= 1
             if node is None or take() != ")":
                 return None
             return node
@@ -1658,6 +1663,10 @@ def main(argv=None):
         check.run()
     except LayoutAbort as exc:
         print(f"F000 {exc}")
+        return 2
+    except (RecursionError, MemoryError):
+        # a limit of the interpreter is a tool failure, never a finding (exit 1) and never a traceback
+        print("F000 internal limit reached while reading a file")
         return 2
     for rule, path, line, msg in sorted(set(check.findings)):
         where = f"{path}:{line}" if line else path

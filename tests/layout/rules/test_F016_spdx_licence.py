@@ -8,7 +8,8 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from _fixtures import LAYOUT_PY, REPO, SPDX, LayoutCase, load_layout_module, put, put_source, run_layout
+from _fixtures import (LAYOUT_PY, REPO, SPDX, LayoutCase, load_layout_module, put, put_source, run_layout,
+                       run_tool)
 
 TARGET = "tools/lint/helper.py"
 TP_FILE = "third_party/pkg/x.py"
@@ -345,6 +346,28 @@ class F016Tests(LayoutCase):
         put_source(self.tree, "west.yml", west(["zephyr"]))
         text = rows(("zephyr", "MIT")) + "\nA | note with a bar and `zephyr` in it\n| plain | text | here |\n"
         put(self.tree, "THIRD_PARTY.md", text)
+        self.expect_clean()
+
+    def test_F016_a_licence_expression_nested_far_too_deep_is_a_finding_not_a_crash(self):
+        deep = "(" * 3000 + "MIT" + ")" * 3000
+        put_source(self.tree, "west.yml", west(["zephyr"]))
+        put(self.tree, "THIRD_PARTY.md", rows(("zephyr", deep)))
+        code, out, err = run_tool(LAYOUT_PY, self.tree)
+        self.assertNotIn("Traceback", out + err)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("F016 THIRD_PARTY.md:7: row zephyr licence", out)
+        self.assertIn("cannot be parsed", out)
+
+    def test_F016_a_file_tag_nested_far_too_deep_is_a_finding_not_a_crash(self):
+        self.third_party("(" * 3000 + "MIT" + ")" * 3000)
+        code, out, err = run_tool(LAYOUT_PY, self.tree)
+        self.assertNotIn("Traceback", out + err)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("cannot be parsed", out)
+
+    def test_F016_a_licence_expression_with_moderate_nesting_still_parses(self):
+        put_source(self.tree, "west.yml", west(["zephyr"]))
+        put(self.tree, "THIRD_PARTY.md", rows(("zephyr", "((((MIT))))")))
         self.expect_clean()
 
     def test_F016_a_west_yml_that_does_not_follow_the_line_shapes_exits_2(self):

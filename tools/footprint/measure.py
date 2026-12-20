@@ -237,6 +237,9 @@ def main(argv=None):
     except Abort as exc:
         print("B000 %s" % exc)
         return 2
+    except (RecursionError, MemoryError):
+        print("B000 internal limit reached while reading a file")
+        return 2
 
 
 if __name__ == "__main__":

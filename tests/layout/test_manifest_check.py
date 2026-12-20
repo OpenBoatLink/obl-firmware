@@ -16,7 +16,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from _fixtures import REPO
+from _fixtures import REPO, load_tool_module, main_that_hits_a_limit
 
 MANIFEST_PY = REPO / "tools" / "lint" / "manifest_check.py"
 
@@ -324,6 +324,18 @@ def make_repo(folder):
 
 
 @unittest.skipIf(shutil.which("git") is None, "git is required for layer B")
+class LimitTests(unittest.TestCase):
+    def test_a_limit_of_the_interpreter_ends_in_exit_2_with_one_line(self):
+        module = load_tool_module(MANIFEST_PY, "oblfw_manifest_under_test")
+        for exc in (RecursionError, MemoryError):
+            with self.subTest(exc.__name__):
+                code, out, err = main_that_hits_a_limit(module, module, "run", ["--root", "."], exc)
+                self.assertEqual(code, 2, (out, err))
+                self.assertEqual(len(out.splitlines()), 1, out)
+                self.assertTrue(out.startswith("M000 "), out)
+                self.assertNotIn("Traceback", out + err)
+
+
 class LayerBTests(ManifestCase):
     def setUp(self):
         super().setUp()
