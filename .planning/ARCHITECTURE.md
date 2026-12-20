@@ -361,4 +361,4 @@ Code under a copyleft licence is never copied in. Zephyr's own drivers may be re
 | Record overwrite order on FCB or an own layer in `lib/` | Phase 6 |
 | Bluetooth pipe on L2CAP or GATT | Phase 7 |
 | USB link shared between Shore Link and the update by cable | Phase 10 |
-| The Shore Link code in C comes from `obl-shore`, which is a private repository. This public firmware can pin it only once that part is published under a compatible licence; until then the firmware builds against a stub | before Phase 10 |
+| Shore Link is defined in specification v0.7.1 itself (Appendix H, decided 20 December 2026), so the firmware can write the station side from the text. The C code of `obl-shore` stays an option only once it is published under a compatible licence; until Phase 10 the firmware builds against a stub | before Phase 10 |

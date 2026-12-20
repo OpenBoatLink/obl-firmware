@@ -29,6 +29,7 @@ Rules that every device needs are in `obl-core/.planning/ARCHITECTURE.md`, secti
 | The RAK4631 is built in CI but not tested on hardware. | No board at hand; building it keeps the code portable to a second nRF52840 board at almost no cost (20 December 2026) |
 | The T-Beam 1W gets a first, small board folder in Phase 1 (chip, flash, serial console, one LED), so the empty application builds and is measured from the start; Phase 2 adds radio, power amplifier, GNSS, time pulse, power chip and the flash map. | Zephyr has no board for it; the size check needs a real ESP32-S3 build early (20 December 2026) |
 | On the Wio Tracker L1 the second image copy, which an update over the air downloads, lies in the external 2 MB flash; the image stays under about 640 KB. The size limit of every board is the largest image that leaves room for the bootloader, both copies and the record. | The internal 1 MB holds the bootloader and the running image; each KB of image in the external flash takes a KB from the track, and 640 KB leaves five days at one fix every 5 s (20 December 2026) |
+| Shore Link is defined in specification v0.7.1 itself (Appendix H). The station side in this firmware is written from that text, unless the C code of `obl-shore` is published under a compatible licence first. | The firmware is public and `obl-shore` is not; the specification is the public reference (20 December 2026) |
 
 ## Proposed, not yet decided
 

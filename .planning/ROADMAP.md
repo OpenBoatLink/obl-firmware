@@ -170,7 +170,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 ### Phase 10: Station, committee, mark and safety boat
 **Goal**: A station radio, a committee node, a mark and a safety boat each work as a complete device
-**Depends on**: Phases 7, 8 and 9; `obl-shore` Phase 3 (Shore Link in C, STN-07) and `obl-core` Phase 7 (NODE-10 and SPEC-PROPOSALS P23 for certificates, SPEC-PROPOSALS P39 for emergency messages), built against stubs until then
+**Depends on**: Phases 7, 8 and 9; Shore Link as defined in specification v0.7.1, Appendix H (written here from the text, or taken from `obl-shore` Phase 3, STN-07, if its C code is published) and `obl-core` Phase 7 (NODE-10 and SPEC-PROPOSALS P23 for certificates, SPEC-PROPOSALS P39 for emergency messages), built against stubs until then
 **Requirements**: STN-01, STN-02, STN-03, STN-04, STN-05, CMT-01, CMT-02, CMT-03, CMT-04, CMT-05, CMT-06, ROLE-04, ROLE-06, ROLE-07, ACT-03, UPD-04
 **Success Criteria** (what must be TRUE):
   1. A station radio passes everything it hears and sends to its computer over USB as Shore Link batches with frame check, sequence numbers and acknowledgements, carries out the computer's commands (send, listen, apply a plan, report status) through `obl-core`, and tells the computer its address (also its USB serial number), role, versions and time quality
