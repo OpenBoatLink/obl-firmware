@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# The one table of the layout check (tools/lint/layout.py). It lists exactly
+# the folders that exist and hold a file; each later change adds the rows of
+# the folders it creates in the same commit as their files. The purpose of
+# each folder is one line (at most 160 characters, no "|" character) and is
+# written into docs/architecture.md by tools/lint/gen_architecture.py.
+
+schema_version = 1
+
+[scan]
+# Directory names that are skipped at any depth, with everything below them.
+skip_names = [".git", ".planning", "__pycache__", "build"]
+# Directory names that start with one of these prefixes are skipped as well.
+skip_prefixes = ["build-", "twister-out"]
+
+[[folder]]
+path = "."
+purpose = "Repository root: licence, readme and git settings."
+
+[[folder]]
+path = "tools/lint"
+purpose = "The layout check and its table, and the generator of the folder table in the architecture text."
+
+[[folder]]
+path = "tests/layout"
+purpose = "Shared helpers and guards of the tests that prove the layout check."
+
+[[folder]]
+path = "tests/layout/rules"
+purpose = "One test file per layout rule, each showing that the rule fires."
