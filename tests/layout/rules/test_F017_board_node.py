@@ -17,6 +17,12 @@ def node_with_extra(extra_node):
 
 
 class F017Tests(LayoutCase):
+    def setUp(self):
+        super().setUp()
+        # the bindings of these tests describe boards and have no driver, so F010 must not ask for one
+        self.extra = '\n[bindings]\nno_driver = ["obl,board", "obl,thing", "obl,main"]\n'
+        self.write_table()
+
     def test_F017_clean_tree_label_form(self):
         self.expect_clean()
 

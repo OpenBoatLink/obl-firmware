@@ -9,6 +9,13 @@ TARGET = "subsys/svc_b/svc_b.c"
 
 
 class F003Tests(LayoutCase):
+    def setUp(self):
+        super().setUp()
+        # F013 is not under test here: its prefix is moved away from the symbols of these cases,
+        # which are used without a Kconfig definition on purpose
+        self.extra = '\n[kconfig]\nprefix = "NOT_USED_HERE_"\n'
+        self.write_table()
+
     def write(self, body):
         put_c(self.tree, TARGET, body)
 

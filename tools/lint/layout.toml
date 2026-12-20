@@ -156,6 +156,26 @@ exempt_extensions = [".md", ".json"]
 third_party_dir = "third_party"
 third_party_list = "THIRD_PARTY.md"
 
+[bindings]
+# F010: a binding file dts/bindings/**/obl,<name>.yaml needs a driver (a source below a
+# component of kind driver with "#define DT_DRV_COMPAT obl_<name>") and a Kconfig file in
+# that driver folder that names the compatible. The compatible obl,board describes a
+# board, the node that lists its roles, and has no driver, so it is the one exception.
+no_driver = ["obl,board"]
+
+[roles]
+# F011: a component of kind role registers itself with this macro in one of its .c files,
+# defines the Kconfig symbol CONFIG_<kconfig_prefix><FOLDER NAME IN CAPITALS> in a Kconfig
+# file of its folder, and has at least one file in <test_dir>/<folder name>.
+register_macro = "OBLFW_ROLE_REGISTER"
+kconfig_prefix = "OBLFW_ROLE_"
+test_dir = "tests/unit/roles"
+
+[kconfig]
+# F013: the Kconfig symbols of this repository start with this prefix. A CONFIG_ name with
+# the prefix that no Kconfig file defines, and a defined symbol that nothing uses, are refused.
+prefix = "OBLFW_"
+
 # -------------------------------------------------------------- components
 # One row per component: name (lower case), path (a folder that exists), level
 # (0 to 7, ARCHITECTURE section 3), kind (plain, driver, bus, service, glue, role

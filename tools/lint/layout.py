@@ -59,7 +59,10 @@ RULES = [
     ("F008", "A quoted include stays in its folder; private headers are not named from outside."),
     ("F009", "Every folder that holds files is listed in layout.toml with a one-line purpose, "
              "and every listed folder exists and holds a file."),
+    ("F010", "Every obl, binding has a driver (DT_DRV_COMPAT) and a Kconfig symbol, and every obl driver has a binding."),
+    ("F011", "Every role folder registers itself, has its Kconfig symbol and a test folder."),
     ("F012", "No heap call (malloc, calloc, realloc, free, k_malloc, k_heap_alloc and their relatives) in our folders."),
+    ("F013", "Every CONFIG_OBLFW_* symbol that is used is defined in a Kconfig file, and every defined one is used."),
     ("F014", "A folder holds at most 20 source files (direct children of the listed source types)."),
     ("F015", "boards/ and dts/ hold no C or C++ code."),
     ("F016", "Every own source file has the SPDX tag Apache-2.0 in its first 5 lines; files below third_party keep their "
@@ -123,6 +126,14 @@ LICENCE_DEFAULTS = {
     "third_party_dir": "third_party",
     "third_party_list": "THIRD_PARTY.md",
 }
+# Keys of [bindings], [roles] and [kconfig] (F010, F011, F013).
+BINDING_DEFAULTS = {"no_driver": ["obl,board"]}
+ROLE_DEFAULTS = {
+    "register_macro": "OBLFW_ROLE_REGISTER",
+    "kconfig_prefix": "OBLFW_ROLE_",
+    "test_dir": "tests/unit/roles",
+}
+KCONFIG_DEFAULTS = {"prefix": "OBLFW_"}
 WEST_YML = "west.yml"
 
 MIN_BOARD_NAME = 4
@@ -149,7 +160,7 @@ class Component:
 class Table:
     """The content of layout.toml after validation."""
 
-    def __init__(self, skip_names, skip_prefixes, folders, components, rules, boards, limits, licences):
+    def __init__(self, skip_names, skip_prefixes, folders, components, rules, boards, limits, licences, extra):
         self.skip_names = skip_names
         self.skip_prefixes = skip_prefixes
         self.folders = folders  # list of (path, purpose), in file order
@@ -158,6 +169,9 @@ class Table:
         self.boards = boards  # [boards] with the defaults filled in
         self.limits = limits  # [limits] with the defaults filled in
         self.licences = licences  # [licences] with the defaults filled in
+        self.binding_cfg = extra["bindings"]  # [bindings], [roles] and [kconfig], defaults filled in
+        self.role_cfg = extra["roles"]
+        self.kconfig_cfg = extra["kconfig"]
         self.by_name = {c.name: c for c in components}
         self.by_header = {c.public_header: c for c in components if c.public_header}
 
@@ -290,8 +304,23 @@ def load_table(root):
         if not all(len(e) > 1 and e.startswith(".") and "/" not in e for e in licences[key]):
             raise LayoutAbort(f"{TOML_PATH}: [licences] {key} must list extensions that start with a dot")
 
+    extra = {"bindings": _settings(data, "bindings", BINDING_DEFAULTS),
+             "roles": _settings(data, "roles", ROLE_DEFAULTS),
+             "kconfig": _settings(data, "kconfig", KCONFIG_DEFAULTS)}
+    if not IDENT_RE.match(extra["roles"]["register_macro"]):
+        raise LayoutAbort(f"{TOML_PATH}: [roles] register_macro must be an identifier")
+    for key in ("kconfig_prefix",):
+        if not re.match(r"^[A-Z][A-Z0-9_]*$", extra["roles"][key]):
+            raise LayoutAbort(f"{TOML_PATH}: [roles] {key} must be upper-case letters, digits and underscore")
+    if not safe_rel(extra["roles"]["test_dir"]) or extra["roles"]["test_dir"] == ".":
+        raise LayoutAbort(f"{TOML_PATH}: [roles] test_dir is not a safe relative path")
+    if not re.match(r"^[A-Z][A-Z0-9_]*$", extra["kconfig"]["prefix"]):
+        raise LayoutAbort(f"{TOML_PATH}: [kconfig] prefix must be upper-case letters, digits and underscore")
+    if not all(extra["bindings"]["no_driver"]):
+        raise LayoutAbort(f"{TOML_PATH}: [bindings] no_driver must list non-empty strings")
+
     components = _load_components(data)
-    return Table(skip_names, skip_prefixes, folders, components, rules, boards, limits, licences)
+    return Table(skip_names, skip_prefixes, folders, components, rules, boards, limits, licences, extra)
 
 
 def _settings(data, key, defaults):
@@ -466,6 +495,55 @@ def board_files(root, table):
             elif ext == ".dts" and any(_inside(rel, d) for d in table.boards["dts_roots"]):
                 found.add(rel)
     return sorted(found)
+
+
+# ------------------------------------------------------------------ Kconfig text
+
+def strip_hash_comment(line):
+    """The line without a trailing hash comment; a hash inside double quotes is kept."""
+    quoted = False
+    for index, ch in enumerate(line):
+        if ch == '"':
+            quoted = not quoted
+        elif ch == "#" and not quoted:
+            return line[:index]
+    return line
+
+
+def kconfig_lines(text):
+    """The meaningful lines of a Kconfig file as (line number, stripped text): comments, blank lines and
+    the text of help blocks are dropped. A help block is the lines indented deeper than the "help" line."""
+    out = []
+    help_indent = None
+    for number, raw in enumerate(text.split("\n"), 1):
+        expanded = raw.expandtabs(8)
+        body = strip_hash_comment(expanded).strip()
+        indent = len(expanded) - len(expanded.lstrip(" "))
+        if help_indent is not None:
+            if not expanded.strip() or indent > help_indent:
+                continue
+            help_indent = None
+        if not body:
+            continue
+        if body in ("help", "---help---"):
+            help_indent = indent
+            continue
+        out.append((number, body))
+    return out
+
+
+_KCONFIG_DEF_RE = re.compile(r"^(?:menuconfig|config)[ \t]+([A-Za-z0-9_]+)[ \t]*$")
+_KCONFIG_NAMING = ("depends", "select", "imply", "if", "default", "range", "visible", "def_bool", "def_tristate")
+
+
+def kconfig_definitions(text):
+    """List of (line, symbol name) of the config and menuconfig lines of a Kconfig text."""
+    found = []
+    for number, body in kconfig_lines(text):
+        m = _KCONFIG_DEF_RE.match(body)
+        if m:
+            found.append((number, m.group(1)))
+    return found
 
 
 # ------------------------------------------------------------------ licences
@@ -926,6 +1004,7 @@ class Layout:
         self.check_components()
         sources = iter_sources(self.root, self.table)
         self.nsources = len(sources)
+        self.sources = sources
         self.tree = walk_tree(self.root, self.table)
         self.compile_patterns()
         public_dir = self.rules["public_dir"]
@@ -936,6 +1015,9 @@ class Layout:
             text = read_source(self.root / rel, rel)
             scan = scan_text(text)
             self.check_file(rel, comp, scan)
+        self.rule_F010()
+        self.rule_F011()
+        self.rule_F013()
         self.rule_F014()
         self.rule_F015()
         self.rule_F016()
@@ -1122,6 +1204,124 @@ class Layout:
         for rx in (self.heap_paren_re, self.heap_alias_re):
             for m in rx.finditer(code):
                 self.add("F012", rel, f"heap call {m.group('name')}", scan.line_at[m.start('name')])
+
+    # ---- F010, F011, F013
+
+    DT_DRV_COMPAT_RE = re.compile(r"^[ \t]*#[ \t]*define[ \t]+DT_DRV_COMPAT[ \t]+([A-Za-z0-9_]+)", re.M)
+
+    def files_below(self, folder, test=lambda name: True):
+        """Relative paths of the files below folder (any depth) whose name passes test, sorted."""
+        return sorted(_join(f, n) for f, names in self.tree if _inside(f, folder) for n in names if test(n))
+
+    @staticmethod
+    def underscore_form(compatible):
+        return re.sub(r"[^A-Za-z0-9]", "_", compatible).lower()
+
+    def rule_F010(self):
+        prefix = self.table.boards["compatible_prefix"]
+        root = self.table.boards["binding_root"]
+        no_driver = set(self.table.binding_cfg["no_driver"])
+        bindings = []  # (path, compatible)
+        for folder, names in self.tree:
+            if _inside(folder, root):
+                bindings += [(_join(folder, n), n[:-len(".yaml")]) for n in names
+                             if n.startswith(prefix) and n.endswith(".yaml")]
+        drivers = []  # (path, line, compatible as written, component)
+        for rel, comp in self.sources:
+            if comp is None or comp.kind != "driver":
+                continue
+            scan = scan_text(read_source(self.root / rel, rel))
+            for m in self.DT_DRV_COMPAT_RE.finditer(scan.code):
+                drivers.append((rel, scan.line_at[m.start()], m.group(1), comp))
+        for path, compat in sorted(bindings):
+            if compat in no_driver:
+                continue
+            form = self.underscore_form(compat)
+            owners = [d for d in drivers if d[2].lower() == form]
+            if not owners:
+                self.add("F010", path, f"binding {compat} has no driver (no DT_DRV_COMPAT) in any driver component")
+                continue
+            folders = {d[3].path for d in owners}
+            if not any(compat in text for f in sorted(folders) for text in self.kconfig_texts(f)):
+                self.add("F010", path, f"binding {compat} has no Kconfig symbol in the driver folder")
+        known = {self.underscore_form(compat) for _path, compat in bindings}
+        own_prefix = self.underscore_form(prefix)
+        for rel, line, value, _comp in drivers:
+            low = value.lower()
+            if low.startswith(own_prefix) and low not in known:
+                self.add("F010", rel, f"driver compatible {value} has no binding", line)
+
+    def kconfig_texts(self, folder):
+        """The meaningful Kconfig text (no comments, no help) of each Kconfig file below folder."""
+        for rel in self.files_below(folder, lambda n: n.startswith("Kconfig")):
+            yield "\n".join(body for _n, body in kconfig_lines(read_source(self.root / rel, rel)))
+
+    def rule_F011(self):
+        cfg = self.table.role_cfg
+        macro_re = re.compile(r"(?<![A-Za-z0-9_])%s[ \t\n]*\(" % re.escape(cfg["register_macro"]))
+        for comp in self.table.components:
+            if comp.kind != "role":
+                continue
+            name = posixpath.basename(comp.path)
+            symbol = cfg["kconfig_prefix"] + name.upper()
+            registers = any(macro_re.search(scan_text(read_source(self.root / rel, rel)).code)
+                            for rel in self.files_below(comp.path, lambda n: n.endswith(".c")))
+            if not registers:
+                self.add("F011", comp.path, f"role does not register itself (no {cfg['register_macro']})")
+            defined = any(sym == symbol
+                          for rel in self.files_below(comp.path, lambda n: n.startswith("Kconfig"))
+                          for _line, sym in kconfig_definitions(read_source(self.root / rel, rel)))
+            if not defined:
+                self.add("F011", comp.path, f"no Kconfig symbol CONFIG_{symbol}")
+            tests = f"{cfg['test_dir']}/{name}"
+            if not self.files_below(tests):
+                self.add("F011", comp.path, f"no test folder {tests}")
+
+    def rule_F013(self):
+        prefix = self.table.kconfig_cfg["prefix"]
+        use_re = re.compile(r"(?<![A-Za-z0-9_])CONFIG_(%s[A-Za-z0-9_]*)" % re.escape(prefix))
+        bare_re = re.compile(r"(?<![A-Za-z0-9_$])(%s[A-Za-z0-9_]*)" % re.escape(prefix))
+        defined = {}  # name -> (path, line) of the first definition
+        used = {}  # name -> list of (path, line)
+        code_exts = {".c", ".h", ".overlay"}
+        text_exts = {".cmake", ".conf"}
+        for folder, names in self.tree:
+            for name in names:
+                rel = _join(folder, name)
+                ext = _ext(name)
+                if name.startswith("Kconfig"):
+                    text = read_source(self.root / rel, rel)
+                    for number, sym in kconfig_definitions(text):
+                        if sym.startswith(prefix):
+                            defined.setdefault(sym, (rel, number))
+                    for number, body in kconfig_lines(text):
+                        if body.split(None, 1)[0] in _KCONFIG_NAMING:
+                            plain = re.sub(r'"(?:[^"\\]|\\.)*"', '""', body)
+                            for m in bare_re.finditer(plain):
+                                if not m.group(1).endswith("_"):
+                                    used.setdefault(m.group(1), []).append((rel, number))
+                    continue
+                if ext in code_exts:
+                    view = scan_text(read_source(self.root / rel, rel))
+                    text, line_at = view.code, view.line_at
+                elif ext in text_exts or name == "CMakeLists.txt" or name.endswith("_defconfig"):
+                    raw = read_source(self.root / rel, rel)
+                    text = "\n".join(strip_hash_comment(line) for line in raw.split("\n"))
+                    line_at = None
+                else:
+                    continue
+                for m in use_re.finditer(text):
+                    if m.group(1).endswith("_"):
+                        continue  # the front part of a name that a macro completes (token pasting)
+                    number = line_at[m.start()] if line_at is not None else text.count("\n", 0, m.start()) + 1
+                    used.setdefault(m.group(1), []).append((rel, number))
+        for sym, places in used.items():
+            if sym not in defined:
+                for path, number in places:
+                    self.add("F013", path, f"CONFIG_{sym} is used but not defined", number)
+        for sym, (path, number) in defined.items():
+            if sym not in used:
+                self.add("F013", path, f"symbol {sym} is defined but never used", number)
 
     # ---- F014, F015
 

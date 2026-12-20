@@ -46,6 +46,8 @@ GOOD_FOLDERS = [
     ("app/boards", "One overlay per board target."),
     ("boards/lilygo/t_beam_1w", "The board files of one board."),
     ("dts/bindings/board", "The binding of the obl_board node."),
+    ("tests/unit/roles/x", "Unit tests of role x."),
+    ("tests/unit/roles/y", "Unit tests of role y."),
 ]
 
 APP_REASON = "The application prints the library version through obl/base.h in Phase 1."
@@ -120,6 +122,16 @@ GOOD_BOARD_FILES = {
     GOOD_DTS: "/dts-v1/;\n\n" + board_node(),
 }
 GOOD_BINDING_TEXT = 'description: The board node.\n\ncompatible: "obl,board"\n'
+
+# The files that make a role complete (F011) and its symbol used (F013): the register call, the Kconfig
+# symbol, the CMake line that selects the role's files by that symbol, and one test file.
+GOOD_ROLE_FILES = {}
+for _name in ("x", "y"):
+    GOOD_ROLE_FILES["roles/%s/register.c" % _name] = "OBLFW_ROLE_REGISTER(role_%s);\n" % _name
+    GOOD_ROLE_FILES["roles/%s/Kconfig" % _name] = 'config OBLFW_ROLE_%s\n\tbool "Role %s"\n' % (_name.upper(), _name)
+    GOOD_ROLE_FILES["roles/%s/CMakeLists.txt" % _name] = (
+        "zephyr_library_sources_ifdef(CONFIG_OBLFW_ROLE_%s role_%s.c register.c)\n" % (_name.upper(), _name))
+    GOOD_ROLE_FILES["tests/unit/roles/%s/test_%s.c" % (_name, _name)] = "int test_%s(void) { return 0; }\n" % _name
 
 GOOD_HEADERS = ["frame.h", "radio.h", "bus.h", "svc_a.h", "svc_b.h", "engine.h"]
 
@@ -218,6 +230,8 @@ def build_good_tree(root):
     for rel, body in GOOD_BOARD_FILES.items():
         put_source(root, rel, body)
     put_source(root, GOOD_BINDING, GOOD_BINDING_TEXT)
+    for rel, body in GOOD_ROLE_FILES.items():
+        put_source(root, rel, body)
 
 
 def put_overlay(root, rel, node=None):
@@ -229,6 +243,48 @@ def fill(root, folder, count, ext=".py", prefix="s"):
     """Write count tagged files prefix01<ext>, prefix02<ext>, ... directly into folder."""
     for number in range(1, count + 1):
         put_source(root, "%s/%s%02d%s" % (folder, prefix, number, ext), "")
+
+
+def drop_roles(case):
+    """Remove both roles from the clean tree of a LayoutCase: components, folders, files and their test folders."""
+    import shutil
+    case.components = [row for row in case.components if row["kind"] != "role"]
+    case.folders = [f for f in case.folders if not f[0].startswith(("roles/", "tests/unit/"))]
+    for rel in ("roles", "tests/unit"):
+        shutil.rmtree(case.tree / rel)
+    case.write_table()
+
+
+DRIVER_DIR = "drivers/radio/chipx"
+
+
+def add_driver(case, name="sx", compat="obl,sx", define=True, binding=True, kconfig=True, use=True):
+    """Add a driver for the compatible to the clean tree of a LayoutCase, each part on request.
+
+    define: a .c file below the chipx driver folder with the DT_DRV_COMPAT line (line 2);
+    binding: dts/bindings/radio/<compat>.yaml; kconfig: a Kconfig file in the driver folder that names the
+    compatible and defines OBLFW_RADIO_<NAME>; use: the CMake line that uses that symbol (F013 wants it).
+    Returns the path of the driver source and of the binding file.
+    """
+    upper = name.upper()
+    source = "%s/%s.c" % (DRIVER_DIR, name)
+    binding_path = "dts/bindings/radio/%s.yaml" % compat
+    form = re.sub(r"[^A-Za-z0-9]", "_", compat)
+    if define:
+        put_source(case.tree, source, "#define DT_DRV_COMPAT %s\n\nint oblfw_%s_ok(void) { return 1; }\n" % (form, name))
+    if binding:
+        if "dts/bindings/radio" not in [f[0] for f in case.folders]:
+            case.add_folder("dts/bindings/radio", "Radio bindings.")
+            case.write_table()
+        put_source(case.tree, binding_path, 'compatible: "%s"\n' % compat)
+    if kconfig:
+        put_source(case.tree, DRIVER_DIR + "/Kconfig",
+                   "DT_COMPAT_%s := %s\n\nconfig OBLFW_RADIO_%s\n\tbool \"%s\"\n\tdefault y\n\tdepends on DT_HAS_%s_ENABLED\n"
+                   % (form.upper(), compat, upper, name, form.upper()))
+    if use:
+        put_source(case.tree, DRIVER_DIR + "/CMakeLists.txt",
+                   "zephyr_library_sources_ifdef(CONFIG_OBLFW_RADIO_%s %s.c)\n" % (upper, name))
+    return source, binding_path
 
 
 def put_c(root, rel, body):
