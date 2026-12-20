@@ -31,6 +31,38 @@ Rules that every device needs are in `obl-core/.planning/ARCHITECTURE.md`, secti
 | On the Wio Tracker L1 the second image copy, which an update over the air downloads, lies in the external 2 MB flash; the image stays under about 640 KB. The size limit of every board is the largest image that leaves room for the bootloader, both copies and the record. | The internal 1 MB holds the bootloader and the running image; each KB of image in the external flash takes a KB from the track, and 640 KB leaves five days at one fix every 5 s (20 December 2026) |
 | Shore Link is defined in specification v0.7.1 itself (Appendix H). The station side in this firmware is written from that text, unless the C code of `obl-shore` is published under a compatible licence first. | The firmware is public and `obl-shore` is not; the specification is the public reference (20 December 2026) |
 
+## First builds and Phase 1 decisions (20 December 2026)
+
+The results of the two first-build checks, and what Phase 1 decided on top of the table above. None of it was run on Zephyr v4.5.1. The two checks ran on Zephyr 4.4.2, the newest Zephyr available on the development machine without a download. They prove the wiring; the CI of this repository and the job `zephyr` of `obl-core` repeat the module build on v4.5.1 after the first push (D-06).
+
+### The two first-build checks
+
+- **`obl-core` as a Zephyr module: passed on Zephyr 4.4.2.**
+  - The consumer of `obl-core` was built as a module for an nRF52840 board and for a Cortex-M3 emulation board, with all layers and with the base layer only.
+  - The module was found; all 27 sources compiled with all layers, and only `src/base/base_version.c` with the wire layer off, because the layers above it are hidden by their `depends on` chain. `obl_base_version` is linked into the image and no warning came from `obl-core`.
+  - Sizes of the empty consumer: nRF52840 22924 B flash and 6080 B RAM; Cortex-M3 emulation 9472 B flash and 4104 B RAM.
+  - No change to the Zephyr files of `obl-core` was needed (D-03). `obl-core` commit 696920d records the result.
+  - This repository's empty application, built the same way with both modules given as extra modules (nRF52840 development board, Zephyr 4.4.2): flash 23072 B, RAM 6080 B. The module of this repository was accepted without any CMake or Kconfig file of its own, and the `obl,board` binding was found.
+- **A Kconfig default taken from a devicetree property: passed on Zephyr 4.4.2.**
+  - These forms follow an overlay and fall back to the plain default when the node is absent: `$(dt_node_int_prop_int,/node,prop)` guarded by `$(dt_node_has_prop,/node,prop)`, `$(dt_nodelabel_int_prop,label,prop)`, `$(dt_chosen_path,...)`, `$(dt_compat_enabled,...)` and `$(dt_node_bool_prop,...)`.
+  - A change of the overlay in an existing build folder was picked up without a clean build. A `prj.conf` value overrides a symbol that has a prompt; a symbol without a prompt keeps the devicetree value. The application `Kconfig` must end with the source line for `Kconfig.zephyr`, and the binding is found in the application's `dts/bindings/`.
+  - **Pitfall: commas.** The Kconfig preprocessor splits arguments at commas, so a compatible or chosen name such as `obl,...` fails with "bad number of arguments". Put the name into a Kconfig variable first (`OBL_COMPAT := obl,...`, then `$(OBL_COMPAT)`), as Zephyr's own LED strip driver does.
+  - `menuconfig` was not tested. Phase 1 itself uses no such default; the roles of Phase 5 will.
+- **Not covered by either check:** Zephyr v4.5.1, `native_sim`, the Wio Tracker L1 board, the T-Beam 1W board and the west workspace itself (`west init`, `west update`, the name allow-list, the overlay file names). Only the first CI run proves those.
+
+### Decisions of Phase 1
+
+- **Specification version and pins.** The firmware is based on specification v0.7.1 (D-01). `west.yml` pins Zephyr at the commit that the tag v4.5.1 points to (4e66dbffab0d56bca34990519c5d1cdcc98dcf36, the peeled commit, not the tag object) and `obl-core` at 51095200887d310c56d6e58769d275778e7c513e, the local tip of `obl-core` `dev` at the time ("docs: Zephyr module notes and change log say it builds"). A tag replaces the `obl-core` hash once `obl-core` makes its first release for v0.7.1. Every move of a pin is its own commit, and its message gives the reason (D-02).
+- **Nothing is pushed (D-06).** The `obl-core` pin exists only in the local clone, so the first CI run of this repository fails at the fetch of `obl-core` until `obl-core` `dev` is pushed before or together with `obl-firmware`. This is expected and not a fault of the workflow.
+- **The application may include `obl-core` headers.** Rule F006 of the layout check allows the component `app` to include `obl-core` headers, with the reason written in `layout.toml`, because the Phase 1 application prints the library version through the base header. The allowance goes in Phase 5, when `subsys/caps` provides the version. No other component has it.
+- **Licence allow-list.** Third-party code may enter only under Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause or ISC (rule F016, `[licences]` in `layout.toml`). Widening the list needs a written reason in that file, in the commit that adds the part. The Semtech command layers of Phase 4 are under BSD-3-Clause-Clear, which grants no patent rights; they need that identifier added with a written reason.
+- **T-Beam stock partition include.** The T-Beam 1W board includes the SoC vendor's stock 16 MB partition file only because Zephyr's Espressif build reads the image offset from a partition node and fails without one. It is build plumbing, not this project's flash map, and BRD-04 replaces it in Phase 2. The flash map is fixed in Phase 2 and cannot change over the air.
+- **Provisional budgets.** The Wio Tracker L1 flash limit is 640 KiB (D-10). The Wio RAM limit and both T-Beam limits are provisional, written in `tools/footprint/budgets.toml` with a reason each. The headroom rule: after the first CI run of a board, the new limit is the measured size rounded up to the next KiB plus 25 percent, and the commit that changes it names the measurement. From Phase 2 the limits come from the flash map. The ESP32-S3 region names of the size check and the console wiring of the T-Beam board are unconfirmed until the first CI log and the first check on hardware; a wrong region name makes the size check exit 2, so it cannot pass silently.
+- **What is proven where.**
+  - On the development PC, by tests: the layout rules, the size check, the manifest text layer and the setup check.
+  - Built locally on Zephyr 4.4.2 for an ARM board: the module wiring of this repository and `obl-core`.
+  - Only by the first CI run after the push: the Zephyr builds of the three targets, the module on v4.5.1, the container and its digest, the pinned actions, the workspace layer of the manifest check and the workflow itself.
+
 ## Proposed, not yet decided
 
 - **Update:**

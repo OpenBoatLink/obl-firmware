@@ -9,3 +9,27 @@ exists yet.
   commit hash, with the Zephyr modules limited by a name allow-list.
 - Zephyr module description of this repository (`zephyr/module.yml`).
 - Third-party list (`THIRD_PARTY.md`) with the licence of every fetched part.
+- Layout check (`tools/lint/layout.py`) with its 17 rules F001 to F017: include
+  direction, board names and symbols, role conditions, plain C, obl-core
+  headers, role and driver separation, quoted includes, folders and file
+  counts, heap calls, SPDX tags and the licence allow-list, bindings and the
+  board node. Every rule has its own test file that shows it fires.
+- Generated folder table in `docs/architecture.md`, from the purposes in
+  `tools/lint/layout.toml`, with a `--check` mode for CI.
+- Size check (`tools/footprint/measure.py`) with the first budgets in
+  `budgets.toml`: a build above its flash or RAM limit fails; the limits that
+  are not derived yet are marked provisional, each with its reason.
+- Manifest drift check (`tools/lint/manifest_check.py`): a text layer for
+  `west.yml` (full commit pins only) and a workspace layer that compares every
+  fetched project with its pin.
+- CI workflow: the checks first, then the empty application for `native_sim`,
+  the Wio Tracker L1 and the T-Beam 1W, the two boards with the size check;
+  the `native_sim` build also runs and must print its version line. Not run yet.
+- Dev container with the same image as CI.
+- T-Beam 1W board definition, minimal: chip, flash, serial console, one LED and
+  the board node.
+- Empty application that prints the firmware, `obl-core` and specification
+  versions.
+- README setup steps, build and check commands, and a setup check
+  (`tools/lint/setup_check.py`) that keeps README, workflow and container
+  description equal.
