@@ -95,6 +95,8 @@ hand. Change a purpose in `layout.toml` and run `python tools/lint/gen_architect
 | Folder | Purpose |
 | --- | --- |
 | `.` | Repository root: licence, readme and git settings. |
+| `app` | The thin application: one image per board, no logic of its own. |
+| `app/src` | Source of the application. |
 | `docs` | Hand-written architecture text with the generated folder table. |
 | `tests/layout` | Shared helpers and guards of the tests that prove the layout check. |
 | `tests/layout/rules` | One test file per layout rule, each showing that the rule fires. |

@@ -37,3 +37,11 @@ purpose = "One test file per layout rule, each showing that the rule fires."
 [[folder]]
 path = "zephyr"
 purpose = "The Zephyr module description of this repository."
+
+[[folder]]
+path = "app"
+purpose = "The thin application: one image per board, no logic of its own."
+
+[[folder]]
+path = "app/src"
+purpose = "Source of the application."
