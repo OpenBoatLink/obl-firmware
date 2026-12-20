@@ -92,9 +92,14 @@ zephyr_driver_prefixes = ["zephyr/drivers/"]
 public_dir = "include/oblfw"
 public_prefix = "oblfw/"
 # F012: the names of the heap functions. The rule text names malloc,
-# k_malloc, k_heap_alloc and free; the other names close the obvious gaps of
-# the C library and of the Zephyr kernel heaps.
-heap_names = ["malloc", "calloc", "realloc", "free", "aligned_alloc", "k_malloc", "k_calloc", "k_free", "k_heap_alloc", "k_heap_aligned_alloc", "k_heap_free"]
+# k_malloc, k_heap_alloc and free; the other names close the gaps of the C
+# library (aligned and duplicating allocators) and of the Zephyr heaps: the
+# system heap API (k_malloc, k_aligned_alloc, k_realloc), the kernel heap
+# objects (k_heap_*) and the raw heap (sys_heap_*).
+heap_names = ["malloc", "calloc", "realloc", "reallocarray", "free", "aligned_alloc", "posix_memalign", "memalign",
+              "strdup", "strndup", "k_malloc", "k_calloc", "k_realloc", "k_free", "k_aligned_alloc", "k_heap_alloc",
+              "k_heap_aligned_alloc", "k_heap_realloc", "k_heap_free", "sys_heap_alloc", "sys_heap_aligned_alloc",
+              "sys_heap_realloc", "sys_heap_free"]
 # F004: a preprocessor condition on a symbol with one of these prefixes is refused.
 role_symbol_prefixes = ["CONFIG_OBLFW_ROLE_"]
 # F003: these Kconfig symbols name a board, a chip or an architecture.

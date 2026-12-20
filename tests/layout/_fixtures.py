@@ -139,6 +139,14 @@ GOOD_HEADERS = ["frame.h", "radio.h", "bus.h", "svc_a.h", "svc_b.h", "engine.h"]
 GOOD_BOARD_NAMES = ["native_sim", "wio_tracker_l1", "t_beam_1w", "rak4631"]
 GOOD_SOC_TOKENS = ["nrf52840", "esp32s3", "procpu", "appcpu", "native", "64", "32"]
 
+# The heap function names of [rules] heap_names (F012). A test compares this list with the one in the
+# real layout.toml and with the default of layout.py, so the three cannot drift apart.
+GOOD_HEAP_NAMES = [
+    "malloc", "calloc", "realloc", "reallocarray", "free", "aligned_alloc", "posix_memalign", "memalign",
+    "strdup", "strndup", "k_malloc", "k_calloc", "k_realloc", "k_free", "k_aligned_alloc", "k_heap_alloc",
+    "k_heap_aligned_alloc", "k_heap_realloc", "k_heap_free", "sys_heap_alloc", "sys_heap_aligned_alloc",
+    "sys_heap_realloc", "sys_heap_free"]
+
 MARKER_BEGIN = "<!-- BEGIN GENERATED: folders (tools/lint/gen_architecture.py) -->"
 MARKER_END = "<!-- END GENERATED: folders -->"
 
@@ -188,8 +196,7 @@ def render_layout_toml(folders, components=None, extra="", boards=None, boards_e
     for path, purpose in folders:
         out.append('\n[[folder]]\npath = "%s"\npurpose = "%s"\n' % (path, purpose))
     out.append('\n[rules]\n')
-    out.append('heap_names = ["malloc", "calloc", "realloc", "free", "aligned_alloc", "k_malloc", "k_calloc", '
-               '"k_free", "k_heap_alloc", "k_heap_aligned_alloc", "k_heap_free"]\n')
+    out.append('heap_names = %s\n' % _toml_value(GOOD_HEAP_NAMES))
     out.append('\n[boards]\nextra_names = %s\nsoc_tokens = %s\n' % (_toml_value(names), _toml_value(GOOD_SOC_TOKENS)))
     out.append(boards_extra)
     for row in components:

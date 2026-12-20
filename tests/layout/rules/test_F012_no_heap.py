@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """F012: no heap call in our folders (malloc, calloc, realloc, free and the Zephyr kernel heaps)."""
 
+import tomllib
 import unittest
 
-from _fixtures import LayoutCase, put_c
+from _fixtures import GOOD_HEAP_NAMES, REPO, LayoutCase, load_layout_module, put_c
 
 TARGET = "subsys/bus/bus.c"
 
@@ -17,13 +18,16 @@ class F012Tests(LayoutCase):
         self.expect_clean()
 
     def test_F012_every_heap_name_is_a_finding_at_its_line(self):
-        names = ("malloc", "calloc", "realloc", "free", "aligned_alloc", "k_malloc", "k_calloc", "k_free",
-                 "k_heap_alloc", "k_heap_aligned_alloc", "k_heap_free")
-        for name in names:
+        for name in GOOD_HEAP_NAMES:
             with self.subTest(name):
                 self.write("int a;\nvoid f(void) { %s(x); }\n" % name)
                 line = self.expect_at("F012", TARGET, 3)
                 self.assertTrue(line.endswith("heap call " + name), line)
+
+    def test_F012_the_real_list_the_default_list_and_the_test_list_are_the_same(self):
+        data = tomllib.loads((REPO / "tools" / "lint" / "layout.toml").read_text(encoding="utf-8"))
+        self.assertEqual(data["rules"]["heap_names"], GOOD_HEAP_NAMES)
+        self.assertEqual(load_layout_module().RULE_DEFAULTS["heap_names"], GOOD_HEAP_NAMES)
 
     def test_F012_the_firing_names_of_the_rule_text(self):
         self.write("void f(void)\n{\n\tchar *p = malloc(8);\n\tchar *q = k_malloc(8);\n\tk_heap_alloc(&h, 8, K_NO_WAIT);\n\tfree(p);\n}\n")
