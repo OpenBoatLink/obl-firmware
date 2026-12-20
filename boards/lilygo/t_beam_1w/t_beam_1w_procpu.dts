@@ -1,0 +1,86 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/*
+ * T-Beam 1W, main core of the ESP32-S3 (board qualifier t_beam_1w/esp32s3/procpu).
+ *
+ * Phase 1 board: only what the build needs and what the board maker's page
+ * confirms. The page is the T-Beam 1W document under docs/en in the maker's
+ * public repository LilyGo-LoRa-Series. A value that page does not state is
+ * left out or marked unconfirmed below.
+ */
+
+/dts-v1/;
+
+#include <espressif/esp32s3/esp32s3.dtsi>
+/*
+ * This board has no flash map of its own. Zephyr's Espressif build reads the
+ * image offset from a partition node (it fails without one), so the board
+ * includes the SoC vendor's stock 16 MB layout and names its first image slot
+ * below. This is build plumbing only. BRD-04 (Phase 2) replaces it with the
+ * project's flash map, which is fixed for good once devices are given out.
+ */
+#include <espressif/partitions_0x0_amp_16M.dtsi>
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+/ {
+	model = "T-Beam 1W PROCPU";
+	compatible = "espressif,esp32s3";
+
+	aliases {
+		led0 = &led0;
+	};
+
+	chosen {
+		zephyr,sram = &sram0;
+		/*
+		 * The console uses the SoC's USB serial port, as the upstream
+		 * model board for this SoC does. The maker's page does not state
+		 * how the USB connector of this board is wired to the SoC, so
+		 * the console is unconfirmed until the first hardware check.
+		 */
+		zephyr,console = &usb_serial;
+		zephyr,shell-uart = &usb_serial;
+		zephyr,flash = &flash0;
+		zephyr,code-partition = &slot0_partition;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		/*
+		 * On-board LED on GPIO18, switched on with a high level. Pin:
+		 * pin table ("On Board LED") and LED description of the maker's
+		 * T-Beam 1W page. Polarity: the maker's ping-pong example for
+		 * this board defines LED_ON as HIGH for the same pin.
+		 */
+		led0: led_0 {
+			gpios = <&gpio0 18 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
+	/*
+	 * The role list of this board. Phase 1 names the boat tracker role only;
+	 * the full list follows with BRD-05 in Phase 2.
+	 */
+	obl_board: obl-board {
+		compatible = "obl,board";
+		role-boat;
+	};
+};
+
+/* The maker's page states a 16 MB flash (Arduino settings table, Flash Size). */
+&flash0 {
+	reg = <0x0 DT_SIZE_M(16)>;
+	ranges = <0x0 0x0 DT_SIZE_M(16)>;
+};
+
+&usb_serial {
+	status = "okay";
+};
+
+/*
+ * Not in this file on purpose: the radio, its amplifier and switch, the
+ * positioning receiver and its time pulse, the power chip and
+ * the wireless links, and the project's flash map. BRD-04 adds each of them
+ * in Phase 2, from the maker's documents and the schematic.
+ */
