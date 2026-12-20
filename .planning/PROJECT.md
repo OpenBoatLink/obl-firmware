@@ -48,7 +48,7 @@ Every OBL device carries out what `obl-core` decides at the exact moment it asks
 
 - `obl-core` is the C99 reference library of the protocol. Its phase 1 (structure) is done; protocol code starts in its phase 2. It never touches hardware: it receives events (time, fix, packet, command) and returns actions (send these bytes at that time, listen there). Its `docs/porting.md` lists which of its layers each kind of device needs.
 - `obl-shore` defines how a station works: a microcontroller with the radio passes records over USB to a Linux computer, in the same record format that runs to the server.
-- Specification: draft v0.7, kept outside this repository, with the amendments listed for v0.71 in `obl-core`. HB: 2-GFSK at 300 kbit/s in 1 ms slots. LoRa: SF7, 250 kHz. A device sends within ±5 µs of its slot, a tier 3 device that sends only LoRa within ±0.7 ms.
+- Specification: the firmware is based on v0.7.1, the draft v0.7 (kept outside this repository) with the amendments listed in `obl-core`; that list is the reference until the v0.7.1 text exists. HB: 2-GFSK at 300 kbit/s in 1 ms slots. LoRa: SF7, 250 kHz. A device sends within ±5 µs of its slot, a tier 3 device that sends only LoRa within ±0.7 ms.
 - `.planning/DECISIONS.md` holds what was decided for devices from 17 to 19 December 2026, the proposals not yet decided, the facts of the Wio Tracker L1 (with the time pulse wire added on 20 December 2026) and a list of things to test on hardware. It stays the place for device decisions.
 - Zephyr's LoRa interface has GFSK since Zephyr 4.5, but no sending at an exact time, no receive time stamp and no LR2021 driver, so the radio drivers are this project's own code. Semtech's C drivers for SX126x and LR20xx and its Zephyr module are under the Clear BSD licence, which is permissive but grants no patent rights (research of 20 December 2026).
 - An earlier radio test program, not part of this repository, exchanged HB and LoRa packets between a T-Beam 1W LR2021 and a Wio Tracker L1 with the v0.7 radio settings. It is a reference for the drivers, not the start of this firmware.
@@ -82,6 +82,7 @@ Every OBL device carries out what `obl-core` decides at the exact moment it asks
 | The Wio Tracker L1 gets its GNSS time pulse through one added wire; its board files describe it with that wire | The board has none as sold; with it the device keeps its own exact time (20 December 2026) | ✓ Decided |
 | A committee node without internet keeps its records in flash or passes them over Bluetooth to the phone app, which acts as the server or bridges to a shore server | The Wio Tracker L1 has no Wi-Fi or mobile network; the phone has (20 December 2026) | ✓ Decided |
 | The roadmap reaches complete devices; protocol phases wait for `obl-core` | Drivers and structure first, the protocol when `obl-core` delivers it (20 December 2026) | ✓ Decided |
+| Based on specification v0.7.1; `west.yml` pins an exact `obl-core` commit until `obl-core` tags its first release for v0.7.1 | The amendments of v0.7.1 change fields the firmware records and sends; no release of `obl-core` exists yet (20 December 2026) | ✓ Decided |
 
 ## Evolution
 
