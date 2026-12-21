@@ -89,7 +89,7 @@ The weak points are in what the rules do not see, and in one rule that disagrees
 - The heap, architecture-symbol and header-prefix lists have gaps that I demonstrated with fixture trees (WR-03 to WR-05).
 - A pathological SPDX tag crashes layout.py with a traceback and exit 1, which the contract reserves for "findings" (WR-06).
 
-No finding concerns the pinned-but-unpushed obl-core commit (decision D-06) or the unconfirmed console wiring (D-09). No local path, user name, or lake/place detail appears in the reviewed files.
+No finding concerns the pinned-but-unpushed obl-core commit (decision D-06) or the unconfirmed console wiring (D-09). No local path, user name, or place detail appears in the reviewed files.
 
 ## Structural Findings (fallow)
 
