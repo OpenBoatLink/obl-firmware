@@ -82,9 +82,11 @@ Kept RAM, measured with a test program that writes a pattern into all 4074 bytes
 - **The reset cause does not tell a power-on from the reset button.** On the Wio both read "pin", on the T-Beam the button reads "power-on". Only software and watchdog are sure on both. A reset of the T-Beam over USB has no cause in Zephyr; the image prints "unknown".
 - Way back: the Wio boards take their former program through the factory bootloader. The flash of the T-Beam is saved completely, and every piece was compared with the checksum the chip computes itself. Writing it back has not been tried.
 
+- **T-Beam 1W and 1W2 are one board** (P2-05, BRD-08). The board was ordered as T-Beam 1W2. Its stickers say "T-BEAM 1W" and, for the radio, "LR2021 830-945MHz". That covers 868 MHz, so one board definition serves both names and no variant is needed.
+
 Open:
 
-- The print on the radio module of the T-Beam, its label and the marks of its antenna sockets (P2-05, BRD-08). It has to be known before the radio work of Phase 4: a module for another band needs a variant.
+- Which antenna socket of the T-Beam is for the band below 1 GHz and which for 2.4 GHz. To be known before the first transmission in Phase 4: never transmit on a socket without an antenna.
 - The reset polarity of the e-ink screen. No part of this image drives the screen; it shows with the first screen code.
 - The Wio Tracker L2 Pro has not arrived.
 

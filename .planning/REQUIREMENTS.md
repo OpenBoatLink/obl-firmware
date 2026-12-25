@@ -27,7 +27,7 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
   - No hardware tests: no board is at hand (20 December 2026).
 - [x] **BRD-04**: The firmware builds and starts on the T-Beam 1W with LR2021, from this repository's own board definition (ESP32-S3, LR2021, power amplifier; it has no power management chip)
 - [ ] **BRD-07**: The firmware builds and starts on the Wio Tracker L2 Pro, from this repository's own board definition
-- [ ] **BRD-08**: The T-Beam 1W2 is supported: by the research of Phase 2 it is the shop name of the T-Beam 1W with LR2021, so one board definition serves both; this is confirmed on the board, and a difference found there becomes a variant
+- [x] **BRD-08**: The T-Beam 1W2 is supported: by the research of Phase 2 it is the shop name of the T-Beam 1W with LR2021, so one board definition serves both; this is confirmed on the board, and a difference found there becomes a variant
 - [ ] **BRD-05**: Each board declares its hardware abilities (time pulse, power amplifier, USB link, screen, button, flash) and the roles it allows; a role its hardware cannot carry stops the build
 - [ ] **BRD-06**: Each board has a written flash map (bootloader, two image slots, settings, record) fixed before the first device is given out, and the map states the space left for records
 
@@ -245,7 +245,7 @@ Created with the roadmap on 20 December 2026. Hardware measurement requirements 
 | BRD-05 | Phase 2 | Pending |
 | BRD-06 | Phase 2 | Pending |
 | BRD-07 | Phase 2 | Pending |
-| BRD-08 | Phase 2 | Pending |
+| BRD-08 | Phase 2 | Complete |
 | UPD-01 | Phase 8.1 | Pending |
 | UPD-02 | Phase 8.1 | Pending |
 | UPD-03 | Phase 9 | Pending |

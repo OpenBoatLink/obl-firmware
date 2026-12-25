@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-12-20); names and calls shared by the ph
 ## Current Position
 
 Phase: 02 (Boards and flash map) — EXECUTING
-Plan: 4 of 4 done; open: CI run after a push, print on the T-Beam radio module, L2 Pro on hardware
+Plan: 4 of 4 done; open: CI run after a push, L2 Pro on hardware
 Status: Phase 1 complete (CI green on 21 December 2026); Phases 2 to 11 planned, plan 02-01 done: first image runs on a Wio Tracker L1; plan 02-02 done: T-Beam, e-ink variant and RAK4631 build, flash maps written and checked; plan 02-03 done: the Wio Tracker L2 builds from the maker's documents
 Last activity: 2026-12-25 — Plan 02-04 done, three boards run the firmware
 

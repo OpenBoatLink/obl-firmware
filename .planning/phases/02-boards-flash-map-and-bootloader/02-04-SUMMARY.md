@@ -9,7 +9,7 @@ provides:
   - "kept RAM measured over software, watchdog, button and power-off"
 affects: [04-01, 06-02, 08.1-01]
 
-requirements-completed: [BRD-01, BRD-02, BRD-04]
+requirements-completed: [BRD-01, BRD-02, BRD-04, BRD-08]
 completed: 2026-12-25
 ---
 
@@ -33,7 +33,7 @@ The figures are in DECISIONS.md, "Phase 2 bench results". In short: the T-Beam k
 
 ## Open
 
-- Print on the radio module, label and antenna marks of the T-Beam (BRD-08). Needed before the radio work of Phase 4.
+- Which antenna socket of the T-Beam is for which band. Needed before the first transmission in Phase 4. The stickers ("T-BEAM 1W", "LR2021 830-945MHz") confirm that 1W and 1W2 are one board.
 - Reset polarity of the e-ink screen: needs the first screen code.
 - Wio Tracker L2 Pro: not there yet (BRD-07).
 - CI has not run on Phase 2: nothing is pushed.
