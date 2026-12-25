@@ -45,7 +45,7 @@ Written on 25 December 2026, so that the plans of Phases 2 to 10 fit together. `
 | `frame.h` | `lib/frame`, 7 | encode and decode frames with channel, sequence, check and fragments, plain C, used by Bluetooth and USB |
 | `link_ble.h` | `subsys/link_ble`, 7 | session state and key of the phone, answer, pairing window, forget all |
 | `ui.h` | `subsys/ui`, 7 | `struct oblfw_status` (the one status record) and its setters, ask, alert, identify, `action_register` (menu entries come in groups by it), `may_show` (display settings) |
-| `power.h` | `subsys/power`, 6 | battery in percent, charging, steps, modes; `oblfw_power_off`; `oblfw_power_long_race_set` and `_get` (-EBUSY while racing, -ENOTSUP without LoRa, applies after a restart) |
+| `power.h` | `subsys/power`, 6 | battery in percent, charging, steps, modes; `oblfw_power_off(confirmed)` (-EBUSY while racing if not confirmed, and always while an own call is active); `oblfw_power_long_race_set` and `_get` (-EBUSY while racing, -ENOTSUP without LoRa, applies after a restart) |
 | `update.h`, `diag.h` | 9 (boot confirm and identity print already in 2) | gate, confirm, self-test list, kept log |
 
 Kconfig symbols start with `CONFIG_OBLFW_`, devicetree compatibles with `obl,`, public C names with `oblfw_`. Role symbols are `CONFIG_OBLFW_ROLE_BOAT`, `_COMMITTEE`, `_STATION`, `_MARK`, `_SAFETY`.
