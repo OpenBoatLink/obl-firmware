@@ -45,6 +45,10 @@ read the whole flash into a file first and keep it, one file for each board:
 esptool --chip esp32s3 --port <port> read-flash 0 0x1000000 t-beam-backup.bin
 ```
 
+If the read stops with "Corrupt data", read smaller pieces (0x40000 bytes) with
+`--baud 921600` and repeat the piece that failed. `esptool verify-flash 0 <file>`
+compares the file with a checksum that the chip computes itself.
+
 The file can hold keys and Wi-Fi passwords of the former program. Do not
 publish it.
 
@@ -97,6 +101,10 @@ roles: ...
 reset: ...
 start check: passed
 ```
+
+`reset:` names the last reset as the chip reports it. The reset button reads "pin"
+on the Wio Tracker L1 and "power-on" on the T-Beam, and a reset of the T-Beam
+over USB reads "unknown".
 
 The LED blinks once a second. `failed at` names the part that did not answer.
 If nothing starts, press reset twice and load another image.

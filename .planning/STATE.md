@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 02
 current_phase_name: Boards and flash map
 status: executing
-stopped_at: Plan 02-03 done, next 02-04 (needs a person)
+stopped_at: Plan 02-04 done, next 03-01
 last_updated: "2026-12-25T18:00:00.000Z"
 last_activity: 2026-12-25
-last_activity_desc: Plan 02-03 done
+last_activity_desc: Plan 02-04 done
 state_head: dda3a7a31dbdf60e1d0d25170cccf5e9833beee6
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 48
-  completed_plans: 11
+  completed_plans: 12
 ---
 
 # Project State
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (updated 2026-12-20); names and calls shared by the ph
 ## Current Position
 
 Phase: 02 (Boards and flash map) — EXECUTING
-Plan: 3 of 4 done
+Plan: 4 of 4 done; open: CI run after a push, print on the T-Beam radio module, L2 Pro on hardware
 Status: Phase 1 complete (CI green on 21 December 2026); Phases 2 to 11 planned, plan 02-01 done: first image runs on a Wio Tracker L1; plan 02-02 done: T-Beam, e-ink variant and RAK4631 build, flash maps written and checked; plan 02-03 done: the Wio Tracker L2 builds from the maker's documents
-Last activity: 2026-12-25 — Plan 02-03 done
+Last activity: 2026-12-25 — Plan 02-04 done, three boards run the firmware
 
-Progress: [██░░░░░░░░] 23% (11 of 48 plans)
+Progress: [███░░░░░░░] 25% (12 of 48 plans)
 
 ## Performance Metrics
 
@@ -116,5 +116,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-25
-Stopped at: own bootloader moved to Phase 8.1; plans 02-01 to 02-03 done; next is 02-04
+Stopped at: own bootloader moved to Phase 8.1; Phase 2 plans done; next is 03-01
 Resume file: None

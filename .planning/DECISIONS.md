@@ -58,6 +58,36 @@ The table takes 26 bytes per fix and is too good for the lower rates, see "Long 
 
 **Answered by `obl-core` (its D-91 and D-92, 25 December 2026, commit 7cced76, not pushed yet).** The start sequence carries the base rate of the race: every fix, 0.1, 0.2, 0.5 or 1 Hz. Without it every fix is recorded, so the default is the rate of the receiver. Every fix is recorded around the start, near marks and lines, and while the device does not know the course. The crew can leave a regatta from the menu. The two points left open then are decided (its D-93 and D-94, commit 4a7e684, not pushed yet): the start sequence carries a second rate for the start, the marks and an unknown course, never lower than the first; and of a LoRa track packet only its position has to be in the record, not the points of the track. The firmware uses all this once the pin of `obl-core` has moved to 5482df1 or later.
 
+### Phase 2 bench results (25 December 2026)
+
+First run of the firmware on three boards, on the factory bootloader (Wio Tracker L1) or started directly by the chip (T-Beam).
+
+| Board | Identity, abilities, roles | Start check | 30 s without a restart | LED |
+| --- | --- | --- | --- | --- |
+| Wio Tracker L1 with OLED | right | passed, external flash answers | yes | blinks |
+| Wio Tracker L1 with e-ink | right | passed, external flash answers | yes | blinks |
+| T-Beam 1W | right, console over USB | passed | yes | blinks |
+
+Kept RAM, measured with a test program that writes a pattern into all 4074 bytes of `retained_log`:
+
+| Reset | Wio Tracker L1, factory bootloader | T-Beam 1W |
+| --- | --- | --- |
+| Software | the last 120 bytes overwritten, reads as invalid | complete, valid |
+| Watchdog | the last 120 bytes overwritten, reads as invalid | complete, valid |
+| Reset button | the last 120 bytes overwritten, reads as invalid | lost, reads as invalid |
+| Load over USB | the last 500 bytes overwritten, reads as invalid | not measured |
+| Power off | lost, reads as invalid | not measured apart: the button acts as a power-off |
+
+- The factory bootloader of the Wio uses the top of the RAM. Phase 8.1 repeats the test with our bootloader, which must leave these 4 KiB alone.
+- **The reset cause does not tell a power-on from the reset button.** On the Wio both read "pin", on the T-Beam the button reads "power-on". Only software and watchdog are sure on both. A reset of the T-Beam over USB has no cause in Zephyr; the image prints "unknown".
+- Way back: the Wio boards take their former program through the factory bootloader. The flash of the T-Beam is saved completely, and every piece was compared with the checksum the chip computes itself. Writing it back has not been tried.
+
+Open:
+
+- The print on the radio module of the T-Beam, its label and the marks of its antenna sockets (P2-05, BRD-08). It has to be known before the radio work of Phase 4: a module for another band needs a variant.
+- The reset polarity of the e-ink screen. No part of this image drives the screen; it shows with the first screen code.
+- The Wio Tracker L2 Pro has not arrived.
+
 ### Proposed while planning Phases 2 to 10 (25 December 2026), to be confirmed by the owner
 
 - **Provisioning.** A device needs an OBL address, a key pair made on the device and a device certificate before it can sign its record or authenticate. No requirement covered this. New requirement PRV-01: a host tool sets the address and stores the certificate over USB, once; the private key never leaves the device.
