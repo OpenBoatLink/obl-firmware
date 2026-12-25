@@ -85,8 +85,11 @@ int main(void)
 	for (uint32_t n = 0u;; n++) {
 		if (n % REPEAT_BLINKS == 0u) {
 			print_identity(caps);
-			if (reset_known) {
+			if (reset_known && reset_cause != 0u) {
 				print_bits("reset", reset_cause, reset_name);
+			} else {
+				printk("reset: unknown\n"); /* the ESP32-S3 after a reset over USB */
+				let_console_send();
 			}
 			if (IS_ENABLED(CONFIG_OBLFW_START_CHECK)) {
 				printk("start check: %s%s\n", failed == NULL ? "passed" : "failed at ",
