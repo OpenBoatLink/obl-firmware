@@ -28,9 +28,11 @@ obl-firmware/
 ├── app/                        THE APPLICATION: one image per board, no logic of its own
 │   ├── CMakeLists.txt  prj.conf  Kconfig  VERSION
 │   ├── src/main.c              starts the role registry and the engine
-│   ├── boards/                 one overlay and one conf per board target: what OBL does with that board
-│   ├── sysbuild.conf           builds MCUboot with the image
-│   └── sysbuild/mcuboot/       MCUboot settings; the flash map comes from the board
+│   └── boards/                 one overlay and one conf per board target: what OBL does with that board
+│
+├── sysbuild/                   MCUBOOT AND SIGNING for every build with --sysbuild, app/ and tests/hil/ alike:
+│   ├── Kconfig  CMakeLists.txt hooked in by zephyr/module.yml, so no build needs a file of its own
+│   └── mcuboot/                MCUboot settings; the flash map comes from the board
 │
 ├── boards/                     BOARDS ZEPHYR LACKS OR THAT OBL CHANGES (hardware model v2)
 │   ├── seeed/wio_tracker_l1/   extension of Zephyr's own board: time pulse wire, e-ink variant, flash map with
@@ -230,8 +232,8 @@ A change of role is stored and applied by a restart. Role contexts share one sta
 | `boat` | GNSS, LoRa; HB, keystore and record flash for tiers 1 and 2 | record, joining, crew actions |
 | `committee` | time pulse, HB, phone link or USB | records to the phone, phone commands, backlog |
 | `station` | USB link, receiver | Shore Link batches over USB |
-| `mark` | GNSS, LoRa | stationary schedule, low power, operated from the phone |
-| `safety` | GNSS, LoRa | boat behaviour, strong alerts, bearing to an emergency |
+| `mark` | time pulse, GNSS, LoRa | stationary schedule, low power, operated from the phone |
+| `safety` | time pulse, GNSS, LoRa | boat behaviour, strong alerts, bearing to an emergency |
 
 ## 6. Boundary with obl-core
 

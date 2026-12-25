@@ -31,6 +31,33 @@ Rules that every device needs are in `obl-core/.planning/ARCHITECTURE.md`, secti
 | On the Wio Tracker L1 the second image copy, which an update over the air downloads, lies in the external 2 MB flash; the image stays under about 640 KB. The size limit of every board is the largest image that leaves room for the bootloader, both copies and the record. | The internal 1 MB holds the bootloader and the running image; each KB of image in the external flash takes a KB from the track, and 640 KB leaves five days at one fix every 5 s (20 December 2026) |
 | Shore Link is defined in specification v0.7.1 itself (Appendix H). The station side in this firmware is written from that text, unless the C code of `obl-shore` is published under a compatible licence first. | The firmware is public and `obl-shore` is not; the specification is the public reference (20 December 2026) |
 | The typical committee devices are the Seeed Wio Tracker L2 Pro and the LILYGO T-Beam 1W2 (25 December 2026). Both have an ESP32-S3 with 16 MB flash and 8 MB PSRAM by the makers' and shops' pages. | A committee device checks the reports of every boat: about 210 KB RAM for 150 boats by estimate of `obl-core`, more than a boat device needs. Open: whether the time pulse of the GNSS receiver reaches the processor on the L2 Pro (no public pin list found that names it); on the T-Beam it is GPIO 7 by the maker's page |
+| The first boards also include the Seeed Wio Tracker L2 Pro and the LILYGO T-Beam 1W2, besides the T-Beam 1W with LR2021 (25 December 2026). | They are the typical committee devices; by the research of Phase 2 the 1W2 is the shop name of the T-Beam 1W with LR2021, to be confirmed on the board. The maker's block diagram of the L2 Pro shows no time pulse line to the processor; without one it cannot be a committee device |
+| The record rate is a setting of each race, chosen by the race committee and followed by the devices as far as their memory allows: a base rate for the race and at most 5 Hz around starts and marks. A device must be able to record five days (25 December 2026). | How much detail is needed depends on the race and its length; memory differs between devices. See "Record memory" below |
+| The committee role for a large class runs on boards with extra RAM (ESP32-S3 with PSRAM). The Wio Tracker L1 stays a committee device for small classes only (25 December 2026, follows `obl-core` D-75). | About 210 KB RAM for 150 boats by estimate |
+| Bench tools: SWD debug probe, logic analyser and a Wio Tracker L1 with the time pulse wire are available (25 December 2026). | The factory bootloader is replaced by the probe; an installer without a probe is not needed for the first devices |
+
+### Record memory (25 December 2026)
+
+The Wio Tracker L1 has about 1384 KiB for the record after the second image slot. `obl-core` measured 17 to 27 bytes per fix with stored differences, on recorded tracks at about 1 Hz, and about 41 bytes for a full fix. Planning figure: 26 bytes, so about 54 000 fixes. No figure exists yet for 5 Hz.
+
+| Use | Mean rate that fits |
+| --- | --- |
+| One race day of 8 hours | 1.9 Hz |
+| 36 hours (minimum of the draft) | 0.42 Hz |
+| 5 days of 8 hours | 0.38 Hz |
+| 5 days without a break | 0.13 Hz |
+
+These figures replace the table with 16 bytes per fix further down.
+
+**Limit found with `obl-core`.** Every fix that is sent on the air has to be in the record, whatever the record rate, because a reader checks the record against the sent packets. A boat that sends HB more often than about every 2.6 s on average over five days of 8 hours therefore does not fit five days into this memory, however low the base rate is. Then the blocks a phone or the server already holds go first; without a copy the oldest are lost.
+
+**Waits for the owner and `obl-core`.** Today every fix is recorded while racing (D-80 of `obl-core`, chosen for evidence: nothing can add detail later). A base rate below that while racing, and a field that carries the rate from the committee, need a change there. Until then the firmware records every fix of its receiver while racing, sets the receiver's rate itself (1 Hz, up to 5 Hz in detail), and has the profile ready behind one function. An event of the crew to leave a regatta also waits for `obl-core`.
+
+### Proposed while planning Phases 2 to 10 (25 December 2026), to be confirmed by the owner
+
+- **Provisioning.** A device needs an OBL address, a key pair made on the device and a device certificate before it can sign its record or authenticate. No requirement covered this. New requirement PRV-01: a host tool sets the address and stores the certificate over USB, once; the private key never leaves the device.
+- **Record.** The record is written by the module `app/log` of `obl-core`; the firmware supplies a flash port with 4 KB units. FCB is not used for the track.
+- **No eFuse is burnt** on any ESP32-S3 board in this version. Images are checked by MCUboot, but a person with the device and a cable can replace the bootloader.
 
 ## First builds and Phase 1 decisions (20 December 2026)
 
@@ -94,7 +121,7 @@ What follows from this:
 - 5 race days of 8 hours need 1800 to 2000 mAh, so one charge is enough, with little reserve.
 - 5 days without a break need 5400 to 6000 mAh. The battery would be empty after about 2 days. One charge is enough only below 19 mA on average.
 
-Storage with 16 bytes per fix, a format that is not designed yet:
+Storage with 16 bytes per fix, an early estimate, replaced by "Record memory" above:
 
 | Rate | 5 days without a break | Fits into 2 MB |
 | --- | --- | --- |

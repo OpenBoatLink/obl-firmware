@@ -1,18 +1,18 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.0
-current_phase: 01
-current_phase_name: Structure and checks
-status: verifying
-stopped_at: Completed 01-08-PLAN.md
-last_updated: "2026-12-20T12:06:50.009Z"
-last_activity: 2026-12-20
-last_activity_desc: Phase 01 execution started
+current_phase: 02
+current_phase_name: Boards, flash map and own bootloader
+status: ready_to_execute
+stopped_at: Phases 2 to 11 planned
+last_updated: "2026-12-25T18:00:00.000Z"
+last_activity: 2026-12-25
+last_activity_desc: Phases 2 to 11 planned
 state_head: dda3a7a31dbdf60e1d0d25170cccf5e9833beee6
 progress:
   total_phases: 11
-  completed_phases: 0
-  total_plans: 8
+  completed_phases: 1
+  total_plans: 46
   completed_plans: 8
 ---
 
@@ -20,19 +20,19 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-20)
+See: .planning/PROJECT.md (updated 2026-12-20); names and calls shared by the phases: .planning/CONTRACTS.md
 
 **Core value:** Every OBL device carries out what `obl-core` decides at the exact moment it asks for, on every supported board, and keeps tracking without a phone.
-**Current focus:** Phase 01 — Structure and checks
+**Current focus:** Phase 02 — Boards, flash map and own bootloader
 
 ## Current Position
 
-Phase: 01 (Structure and checks) — EXECUTING
-Plan: 8 of 8
-Status: Phase complete — ready for verification
-Last activity: 2026-12-20 — Phase 01 execution started
+Phase: 02 (Boards, flash map and own bootloader) — READY TO EXECUTE
+Plan: 0 of 5
+Status: Phase 1 complete (CI green on 21 December 2026); Phases 2 to 11 planned, nothing of them built
+Last activity: 2026-12-25 — Phases 2 to 11 planned
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [██░░░░░░░░] 17% (8 of 46 plans)
 
 ## Performance Metrics
 
@@ -74,6 +74,7 @@ Recent decisions affecting current work:
 - [Roadmap, 20 Dec 2026]: power (PWR-01 to PWR-05) sits with storage in Phase 6, because the critical low-battery step closes the open record block
 - [Roadmap, 20 Dec 2026]: joining, read-out and crew actions are Phase 8, apart from Phase 7, because they wait for `obl-core` Phase 7
 - [Phase 1 context, 20 Dec 2026]: based on specification v0.7.1, exact `obl-core` commit pinned; Phase 1 builds `native_sim`, the Wio Tracker L1 and a small T-Beam 1W board; the RAK4631 is built only, from Phase 2; the update copy lies in external flash on the Wio (image under about 640 KB); folders grow per phase; firmware version 0.1.0; container with the CI image for `native_sim`
+- [Planning, 25 Dec 2026]: Phases 2 to 11 planned in one go against the real `obl-core` node; choices that wait for the owner are marked in the CONTEXT files and in DECISIONS.md
 - [Init, 20 Dec 2026]: MCUboot is the bootloader on every device; a station can also be updated by cable; the first version includes long-race mode, crew actions, radio test mode and slipway read-out
 - [Phase 01]: layout.toml keys fixed (schema_version, [scan] skip_names and skip_prefixes, [[folder]] path and purpose); a rule is appended to RULES in the same commit as its test file
 - [Phase 01]: obl-core CI job zephyr pins the Zephyr CI image by tag and digest and compares the fetched Zephyr commit with the pinned one; obl-core pin for plan 03 is 51095200887d310c56d6e58769d275778e7c513e (local, not pushed)
@@ -97,10 +98,10 @@ None yet.
 - Timing may work on the desk and fail under Bluetooth, flash and logging load; the 1000-send test in Phase 4 decides the radio design
 - The flash map cannot change over the air; it is fixed in Phase 2. The Wio Tracker L1 has 2 MB shared by bootloader, two slots and the record
 - Phone throughput for a committee node with 150 boats is unproven (Phase 7 spike); it decides how useful the Wio Tracker L1 is as committee node
-- Features of Phases 5 to 10 wait for `obl-core` (Phases 2, 4, 5, 7, 8) and `obl-shore` (Phase 3, Shore Link in C); they run against stubs until then
-- The time unit contract (CORE-03) is settled with `obl-core` Phase 4 (air timing and time base), before this repository's Phase 5 is planned
-- Research flags: Phases 2, 3, 4 and 7 need research and a hardware spike before planning; Phase 6 needs a short design spike
-- First CI run (after obl-core dev and obl-firmware are pushed) must prove: module without CMake/Kconfig on v4.5.1, T-Beam build and blobs, ESP32-S3 region names, overlay names, container digest, pinned actions, native_sim version line (plan 01-08 summary)
+- Plan 03-01 needs `obl-core` pushed with green CI after its Phase 8 (record module); Phase 2 does not need it and can start
+- Wanted from `obl-core`: a crew event to leave a regatta, a record step while racing, export and import of the duty counters, the number of the next record unit, removing one accepted phone, an emergency command from the phone for boards without a screen
+- A node without a time pulse needs time within half a slot to name a heard packet; plan 05-04 measures whether the receiver's messages are steady enough
+- The plans were checked by reading; no Zephyr build and no hardware test of them has run
 
 ## Deferred Items
 
@@ -112,6 +113,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-20T12:06:49.971Z
-Stopped at: Completed 01-08-PLAN.md
+Last session: 2026-12-25
+Stopped at: Phases 2 to 11 planned; next is Phase 2, plan 02-01
 Resume file: None

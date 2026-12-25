@@ -11,11 +11,11 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 
 - [x] **STR-01**: A developer finds every part of the firmware in one folder by kind (drivers, plain C libraries, services, roles, boards); each folder has a one-line purpose in `ARCHITECTURE.md` and holds at most 20 files
 - [x] **STR-02**: A commit that breaks the layout rules is rejected by an automatic check on the PC and in CI: include direction between folders, a board name or board `#ifdef` in shared code, an `#ifdef` on a role, a role that touches a driver, a heap call
-- [ ] **STR-03**: A developer sets up the workspace with one `west` command; Zephyr v4.5.1 and `obl-core` are pinned to exact versions in `west.yml`, and CI fails when the manifest drifts
+- [x] **STR-03**: A developer sets up the workspace with one `west` command; Zephyr v4.5.1 and `obl-core` are pinned to exact versions in `west.yml`, and CI fails when the manifest drifts
 - [x] **STR-04**: Every build reports flash and RAM per board and per set of roles, and CI fails when a build exceeds its budget
-- [ ] **STR-05**: Every board and `native_sim` builds in CI on every push to `dev` and `main`
+- [x] **STR-05**: Every board and `native_sim` builds in CI on every push to `dev` and `main`
 - [x] **STR-06**: Every source file carries an SPDX licence tag; third-party code lies in `third_party/` with its licence and is listed in `THIRD_PARTY.md`; code under a copyleft licence is refused
-- [ ] **STR-07**: `obl-core` builds as a Zephyr module inside the firmware
+- [x] **STR-07**: `obl-core` builds as a Zephyr module inside the firmware
   - This also closes the open point of `obl-core` STR-03 (its Zephyr module was never built).
 - [ ] **STR-08**: The firmware moves to Zephyr 4.6 LTS after its first bug-fix release (4.6 is planned for April 2027)
 
@@ -25,7 +25,9 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 - [ ] **BRD-02**: The firmware builds and starts on the Wio Tracker L1 with e-ink, as a variant in the same extension
 - [ ] **BRD-03**: The firmware builds for the RAK4631 in CI, using Zephyr's own board with an overlay
   - No hardware tests: no board is at hand (20 December 2026).
-- [ ] **BRD-04**: The firmware builds and starts on the T-Beam 1W with LR2021, from this repository's own board definition (ESP32-S3, LR2021, power amplifier, power chip)
+- [ ] **BRD-04**: The firmware builds and starts on the T-Beam 1W with LR2021, from this repository's own board definition (ESP32-S3, LR2021, power amplifier; it has no power management chip)
+- [ ] **BRD-07**: The firmware builds and starts on the Wio Tracker L2 Pro, from this repository's own board definition
+- [ ] **BRD-08**: The T-Beam 1W2 is supported: by the research of Phase 2 it is the shop name of the T-Beam 1W with LR2021, so one board definition serves both; this is confirmed on the board, and a difference found there becomes a variant
 - [ ] **BRD-05**: Each board declares its hardware abilities (time pulse, power amplifier, USB link, screen, button, flash) and the roles it allows; a role its hardware cannot carry stops the build
 - [ ] **BRD-06**: Each board has a written flash map (bootloader, two image slots, settings, record) fixed before the first device is given out, and the map states the space left for records
 
@@ -52,7 +54,7 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 - [ ] **TIME-04**: A packet leaves the antenna within ±5 µs of the requested instant on boards with a time pulse, and within ±0.7 ms on tier 3 devices, measured on hardware with Bluetooth, recording and logging active
 - [ ] **TIME-05**: Every received packet carries a hardware time stamp of its arrival, calibrated per chip, precise enough for the ±30 µs rule of TIME-03 (target: a few microseconds)
 - [ ] **TIME-06**: The firmware sets the GNSS receiver's rate, constellations, sleep and time pulse (L76K on the Wio Tracker L1)
-- [ ] **TIME-07**: A missing or implausible time pulse (a broken wire, a covered antenna, a glitch) is detected within two pulse intervals and reported to `obl-core` at once, so that sending stops as the specification requires (a device in distress may go on for 60 s)
+- [ ] **TIME-07**: A missing or implausible time pulse (a broken wire, a covered antenna, a glitch) is detected within two pulse intervals; the firmware then passes no more pulses to `obl-core` and shows the loss, so that sending stops as the specification requires (a device in distress may go on for 60 s)
 
 ### Radio
 
@@ -69,7 +71,8 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 - [ ] **CORE-02**: The firmware implements `obl-core`'s four port interfaces (crypto, keystore, random, storage) with PSA Crypto, Zephyr storage and the hardware random generator
 - [ ] **CORE-03**: Every event and action carries the device's own microsecond clock; this time unit contract is agreed with `obl-core`
   - *Waits for `obl-core`* Phase 4 (air timing and time base).
-- [ ] **CORE-04**: Features that depend on the protocol run against a stub of `obl-core` until the matching phase of `obl-core` delivers
+- [ ] **CORE-04**: The firmware runs the real `obl-core` node at a pinned commit; a feature `obl-core` has not delivered when its plan runs is built against a stub and named in `DECISIONS.md`
+- [ ] **PRV-01**: A host tool gives a new device its OBL address and device certificate over USB, once; the device makes its own key pair, and the private key never leaves it
 
 ### Roles
 
@@ -98,7 +101,7 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 - [ ] **UI-01**: One status record (joined, GNSS, time, battery, recording, radio activity, phone link, racing, alert) is shown with the same meaning by OLED, e-ink, LEDs and the phone
 - [ ] **UI-02**: A screen has at most five pages (home, regatta, identity with QR code, power and record, device information); e-ink refreshes in a low-priority thread and never delays a radio slot
 - [ ] **UI-03**: A board with LEDs only uses one fixed set of at most six LED patterns, the same on every board and documented on one page
-- [ ] **UI-04**: The button follows one grammar: short press wakes or moves on, long press selects, hold at power-up enters service mode; every menu item is reachable with the one button; power off needs a long hold with a countdown, and a second confirmation while racing
+- [ ] **UI-04**: The button follows one grammar: short press wakes or moves on, long press selects, held while the start screen shows it enters service mode; every menu item is reachable with the one button; power off needs a long hold with a countdown, and a second confirmation while racing
 - [ ] **UI-05**: The device shows "ready to race" only when it is joined, its fix and time are good, battery and record space are enough, and no update is pending
 - [ ] **UI-06**: While racing, the screen shows only what the event's display settings allow
   - *Waits for `obl-core`* (display settings; specification v0.7.1 ARMS.9).
@@ -110,13 +113,14 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 - [ ] **ACT-01**: A crew asks for assistance from the device by a long hold with a cancel countdown
 - [ ] **ACT-02**: A crew declares retirement from the device, with confirmation
 - [ ] **ACT-03**: A safety boat sees the bearing and distance to an emergency position
-  - ACT-01 to ACT-03 *wait for `obl-core`* SPEC-PROPOSALS P32 and P39 (the messages).
+  - The messages of ACT-01 to ACT-03 are delivered by `obl-core` (its Phase 7.1).
 
 ### On-board record
 
 - [ ] **REC-01**: A boat or safety boat device records its track in flash in closed blocks; after a reset or brown-out at most the open block is lost
   - *Waits for `obl-core`* SPEC-PROPOSALS P19 (block layout and signature).
-- [ ] **REC-02**: The record rate comes from the event (0.1, 0.2, 0.5 or 1 Hz, or every fix); outside a regatta nothing is recorded unless the crew opts in
+- [ ] **REC-02**: The record rate is a setting of each race, chosen by the race committee: a base rate (0.1, 0.2, 0.5 or 1 Hz) and at most 5 Hz around starts and marks. The device follows it as far as its memory allows, lowers the detail first, and can record five days; outside a regatta nothing is recorded unless the crew opts in
+  - *Waits for `obl-core`* for the field that carries the rate; until then the phone or the device menu sets it.
 - [ ] **REC-03**: When the record is full, blocks are overwritten in this order: those the server confirmed, those a phone holds, then the rest, oldest first in each group
 - [ ] **REC-04**: The device reports the hours left at the current rate and the time of its oldest unconfirmed block
 - [ ] **REC-05**: A phone reads the record over Bluetooth, resumes after a break, and confirms what it holds
@@ -228,11 +232,11 @@ Created with the roadmap on 20 December 2026. Hardware measurement requirements 
 |-------------|-------|--------|
 | STR-01 | Phase 1 | Complete |
 | STR-02 | Phase 1 | Complete |
-| STR-03 | Phase 1 | Pending: checked locally, waiting for the first CI run |
+| STR-03 | Phase 1 | Complete (CI run of 21 December 2026) |
 | STR-04 | Phase 1 | Complete |
-| STR-05 | Phase 1 | Pending: checked locally, waiting for the first CI run |
+| STR-05 | Phase 1 | Complete (CI run of 21 December 2026) |
 | STR-06 | Phase 1 | Complete |
-| STR-07 | Phase 1 | Pending: checked locally, waiting for the first CI run |
+| STR-07 | Phase 1 | Complete (CI run of 21 December 2026) |
 | STR-08 | Phase 11 | Pending |
 | BRD-01 | Phase 2 | Pending |
 | BRD-02 | Phase 2 | Pending |
@@ -240,6 +244,8 @@ Created with the roadmap on 20 December 2026. Hardware measurement requirements 
 | BRD-04 | Phase 2 | Pending |
 | BRD-05 | Phase 2 | Pending |
 | BRD-06 | Phase 2 | Pending |
+| BRD-07 | Phase 2 | Pending |
+| BRD-08 | Phase 2 | Pending |
 | UPD-01 | Phase 2 | Pending |
 | UPD-02 | Phase 2 | Pending |
 | UPD-03 | Phase 9 | Pending |
@@ -266,6 +272,7 @@ Created with the roadmap on 20 December 2026. Hardware measurement requirements 
 | CORE-02 | Phase 5 | Pending |
 | CORE-03 | Phase 5 | Pending |
 | CORE-04 | Phase 5 | Pending |
+| PRV-01 | Phase 5 | Pending |
 | ROLE-01 | Phase 7 | Pending |
 | ROLE-02 | Phase 5 | Pending |
 | ROLE-03 | Phase 7 | Pending |
@@ -332,10 +339,10 @@ Created with the roadmap on 20 December 2026. Hardware measurement requirements 
 
 **Coverage:**
 
-- v1 requirements: 103 total
-- Mapped to phases: 103
+- v1 requirements: 106 total
+- Mapped to phases: 106
 - Unmapped: 0
 
 ---
 *Requirements defined: 20 December 2026*
-*Last updated: 20 December 2026 after roadmap creation*
+*Last updated: 25 December 2026, with the plans of Phases 2 to 11*
