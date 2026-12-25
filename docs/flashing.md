@@ -36,7 +36,9 @@ The bootloader and the radio software of the factory (below 0x27000 and from
 ## T-Beam 1W with LR2021 (1W2)
 
 **Connect an antenna before any program that transmits runs.** Without one the
-power amplifier can be destroyed.
+power amplifier can be destroyed. Seen from the side of the OLED screen, the
+socket on the left is for 2.4 GHz and the one at the top right for LoRa
+(868 MHz).
 
 Our image replaces the start-up software and the program of the factory. So
 read the whole flash into a file first and keep it, one file for each board:

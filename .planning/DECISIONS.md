@@ -83,10 +83,10 @@ Kept RAM, measured with a test program that writes a pattern into all 4074 bytes
 - Way back: the Wio boards take their former program through the factory bootloader. The flash of the T-Beam is saved completely, and every piece was compared with the checksum the chip computes itself. Writing it back has not been tried.
 
 - **T-Beam 1W and 1W2 are one board** (P2-05, BRD-08). The board was ordered as T-Beam 1W2. Its stickers say "T-BEAM 1W" and, for the radio, "LR2021 830-945MHz". That covers 868 MHz, so one board definition serves both names and no variant is needed.
+- **Antenna sockets of the T-Beam**, seen from the side of the OLED screen, as the owner read them on the board: left 2.4 GHz, top right LoRa (below 1 GHz). Never transmit on a socket without an antenna.
 
 Open:
 
-- Which antenna socket of the T-Beam is for the band below 1 GHz and which for 2.4 GHz. To be known before the first transmission in Phase 4: never transmit on a socket without an antenna.
 - The reset polarity of the e-ink screen. No part of this image drives the screen; it shows with the first screen code.
 - The Wio Tracker L2 Pro has not arrived.
 
