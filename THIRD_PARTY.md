@@ -20,7 +20,7 @@ recalled. The modules are fetched by
 | `picolibc` | as pinned by Zephyr v4.5.1 (01254932e8e8) | BSD-3-Clause AND BSD-2-Clause AND LicenseRef-picolibc-other-permissive | https://github.com/zephyrproject-rtos/picolibc | name allow-list of the zephyr project |
 | `mcuboot` | as pinned by Zephyr v4.5.1 (d7a6b3d9f4e3) | Apache-2.0 AND BSD-3-Clause | https://github.com/zephyrproject-rtos/mcuboot | name allow-list of the zephyr project |
 | `zcbor` | as pinned by Zephyr v4.5.1 (9164bd18dcd8) | Apache-2.0 | https://github.com/zephyrproject-rtos/zcbor | name allow-list of the zephyr project |
-| `obl-core` | 0.7.0 (commit 51095200887d) | Apache-2.0 | https://github.com/OpenBoatLink/obl-core | west project |
+| `obl-core` | 0.7.0 (commit 708f5b2a1012) | Apache-2.0 | https://github.com/OpenBoatLink/obl-core | west project |
 
 ## Notes on single parts
 
