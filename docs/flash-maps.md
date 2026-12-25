@@ -90,11 +90,12 @@ flash. `RAM` rows give full addresses.
 
 ### ESP32-S3 with 16 MB, final
 
-Up to Phase 8.1 the chip starts the application directly. The image lies from
+The T-Beam 1W and the Wio Tracker L2 share this map. Up to Phase 8.1 the chip
+starts the application directly. The image lies from
 0x000000 and may fill `boot_partition` and `slot0_partition` together. The size
 limit is that of slot 0 all the same.
 
-<!-- map boards="t_beam_1w/esp32s3/procpu" mcuboot="any" reserve="16384" -->
+<!-- map boards="t_beam_1w/esp32s3/procpu wio_tracker_l2/esp32s3/procpu" mcuboot="any" reserve="16384" -->
 
 | Name | Flash | Offset | Size | Use |
 |---|---|---|---|---|

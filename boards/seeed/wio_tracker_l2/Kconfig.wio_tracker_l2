@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config BOARD_WIO_TRACKER_L2
+	select SOC_ESP32S3
+	select SOC_ESP32S3_PROCPU if BOARD_WIO_TRACKER_L2_ESP32S3_PROCPU

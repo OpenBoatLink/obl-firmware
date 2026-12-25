@@ -92,6 +92,7 @@ Build the application for a target, from the folder `ws`:
 ```sh
 west build -p always --sysbuild -b wio_tracker_l1/nrf52840/obl obl-firmware/app
 west build -p always --sysbuild -b t_beam_1w/esp32s3/procpu obl-firmware/app
+west build -p always --sysbuild -b wio_tracker_l2/esp32s3/procpu obl-firmware/app
 west build -p always --sysbuild -b native_sim/native/64 obl-firmware/app
 ```
 

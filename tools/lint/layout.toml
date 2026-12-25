@@ -80,6 +80,10 @@ path = "boards/seeed/wio_tracker_l1"
 purpose = "Variants of Zephyr's own Wio Tracker L1: flash map, time pulse wire, roles."
 
 [[folder]]
+path = "boards/seeed/wio_tracker_l2"
+purpose = "The Wio Tracker L2 and L2 Pro board, ESP32-S3 with SX1262: pins from the maker's documents, boat role only."
+
+[[folder]]
 path = "boards/lilygo/t_beam_1w"
 purpose = "The T-Beam 1W board with LR2021 (also sold as 1W2), ESP32-S3: pins, supplies, roles."
 

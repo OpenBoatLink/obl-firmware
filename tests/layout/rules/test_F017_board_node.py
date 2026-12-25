@@ -154,7 +154,7 @@ class F017Tests(LayoutCase):
         put_source(self.tree, "dts/bindings/board/obl,main.yaml", "compatible: \"obl,main\"\n")
         self.expect_clean()
 
-    def test_F017_the_real_tree_has_five_board_files_and_all_pass(self):
+    def test_F017_the_real_tree_has_six_board_files_and_all_pass(self):
         layout = load_layout_module()
         table = layout.load_table(REPO)
         files = layout.board_files(REPO, table)
@@ -162,7 +162,8 @@ class F017Tests(LayoutCase):
                                  "app/boards/rak4631_nrf52840.overlay",
                                  "boards/lilygo/t_beam_1w/t_beam_1w_procpu.dts",
                                  "boards/seeed/wio_tracker_l1/wio_tracker_l1_nrf52840_obl.dts",
-                                 "boards/seeed/wio_tracker_l1/wio_tracker_l1_nrf52840_obl_eink.dts"])
+                                 "boards/seeed/wio_tracker_l1/wio_tracker_l1_nrf52840_obl_eink.dts",
+                                 "boards/seeed/wio_tracker_l2/wio_tracker_l2_procpu.dts"])
         self.assertTrue((REPO / "dts" / "bindings" / "board" / "obl,board.yaml").is_file())
 
 

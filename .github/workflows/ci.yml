@@ -102,6 +102,7 @@ jobs:
           - { board: wio_tracker_l1/nrf52840/obl, name: wio_tracker_l1 }
           - { board: wio_tracker_l1/nrf52840/obl_eink, name: wio_tracker_l1_eink }
           - { board: t_beam_1w/esp32s3/procpu, name: t_beam_1w }
+          - { board: wio_tracker_l2/esp32s3/procpu, name: wio_tracker_l2 }
           - { board: rak4631/nrf52840, name: rak4631 }
     steps:
       # west init -l treats the parent folder as the workspace because west.yml

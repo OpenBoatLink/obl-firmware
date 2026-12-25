@@ -1,0 +1,155 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/*
+ * Wio Tracker L2 and L2 Pro (the same board with housing and battery): main
+ * core of the ESP32-S3 (board qualifier wio_tracker_l2/esp32s3/procpu).
+ *
+ * Every pin comes from the pin list and the block diagram of the board maker
+ * and from the data sheet of its Wio-S3 module. No image has run on this board
+ * yet. docs/board-wio-tracker-l2.md names the source of each pin and lists what
+ * is still to find on the board.
+ *
+ * GPIO 32 and higher are on gpio1, with the number less 32. GPIO 33 to 37
+ * belong to the extra RAM and are not usable.
+ *
+ * Pins without a node here:
+ * - screen: 42 clock, 41 40 39 38 data, 46 chip select
+ * - memory card: 2 clock, 3 command, 1 data
+ * - sound: 10 master clock, 11 bit clock, 12 word clock, 15 and 16 data
+ * - Grove connector: 14 and 13
+ */
+
+/dts-v1/;
+
+#include <espressif/esp32s3/esp32s3.dtsi>
+#include <oblfw/flash-esp32s3-16mb.dtsi>
+#include <oblfw/retained-esp32s3.dtsi>
+#include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+#include <zephyr/dt-bindings/lora/sx126x.h>
+#include "wio_tracker_l2-pinctrl.dtsi"
+
+/ {
+	model = "Wio Tracker L2 PROCPU";
+	compatible = "espressif,esp32s3";
+
+	aliases {
+		led0 = &led0;
+		sw0 = &button0;
+		lora0 = &lora;
+		gnss = &gnss;
+		obl-usb = &usb_serial;
+		watchdog0 = &wdt0;
+	};
+
+	chosen {
+		zephyr,sram = &sram1;
+		zephyr,console = &usb_serial;
+		zephyr,shell-uart = &usb_serial;
+		zephyr,flash = &flash0;
+		zephyr,code-partition = &slot0_partition;
+		/* No zephyr,display: the controller of the screen is not confirmed. */
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		/* The level that lights it is to check on the board. The chip
+		 * writes its start messages to the same pin, so the LED flickers
+		 * at a reset and the pin is no console. */
+		led0: led_0 {
+			gpios = <&gpio1 11 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
+	buttons {
+		compatible = "gpio-keys";
+
+		/* The button for the crew. Held during a reset it opens the
+		 * download mode of the chip. */
+		button0: button_0 {
+			gpios = <&gpio0 0 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+			label = "User button";
+			zephyr,code = <INPUT_KEY_0>;
+		};
+	};
+
+	obl_board: obl-board {
+		compatible = "obl,board";
+		board-name = "Wio Tracker L2";
+		/* No document shows a time pulse of the receiver at the
+		 * processor. Without one the board is a boat tracker only. */
+		role-boat;
+	};
+};
+
+&psram0 {
+	size = <0x800000>;
+};
+
+&gpio0 {
+	status = "okay";
+};
+
+&gpio1 {
+	status = "okay";
+};
+
+&wdt0 {
+	status = "okay";
+};
+
+&usb_serial {
+	status = "okay";
+};
+
+/* On this bus: port expander, battery converter, screen light, sound chip and
+ * touch. No node until their types and addresses are confirmed. */
+&i2c0 {
+	status = "okay";
+	clock-frequency = <I2C_BITRATE_FAST>;
+	pinctrl-0 = <&i2c0_default>;
+	pinctrl-names = "default";
+};
+
+/*
+ * Disabled: the maker names the lines GNSS_RX (GPIO 18) and GNSS_TX (GPIO 17)
+ * and does not say from whose side. Wrong way round, two outputs would drive
+ * the same line. Supply and reset of the receiver are on the port expander.
+ */
+&uart1 {
+	status = "disabled";
+	current-speed = <9600>;
+	pinctrl-0 = <&uart1_default>;
+	pinctrl-names = "default";
+
+	/* Quectel L76K. */
+	gnss: gnss-nmea-generic {
+		compatible = "gnss-nmea-generic";
+		status = "okay";
+	};
+};
+
+&spi2 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	status = "okay";
+	pinctrl-0 = <&spim2_default>;
+	pinctrl-names = "default";
+	cs-gpios = <&gpio0 21 GPIO_ACTIVE_LOW>;
+
+	/* Inside the module. DIO2 switches the antenna, DIO3 supplies the
+	 * oscillator and the antenna switch. Never transmit without an antenna. */
+	lora: lora@0 {
+		compatible = "semtech,sx1262";
+		reg = <0>;
+		spi-max-frequency = <DT_FREQ_M(8)>;
+		reset-gpios = <&gpio0 7 GPIO_ACTIVE_LOW>;
+		busy-gpios = <&gpio0 8 GPIO_ACTIVE_HIGH>;
+		dio1-gpios = <&gpio0 9 GPIO_ACTIVE_HIGH>;
+		dio2-tx-enable;
+		dio3-tcxo-voltage = <SX126X_DIO3_TCXO_3V0>;
+		/* No document gives this time: to check on the board. */
+		tcxo-power-startup-delay-ms = <5>;
+	};
+};

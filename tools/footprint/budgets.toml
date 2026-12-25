@@ -58,6 +58,15 @@ flash_max_reason = "From the flash map: slot 0 (3 MiB) less 16 KiB, which MCUboo
 ram_max_reason = "Provisional, headroom rule: 98256 B measured on 25 December 2026, rounded up to 96 KiB, plus 25 percent."
 provisional = ["ram_max"]
 
+[board."wio_tracker_l2/esp32s3/procpu".base]
+flash_regions = ["FLASH"]
+ram_regions = ["iram0_0_seg", "dram0_0_seg"]
+flash_max = 3129344
+ram_max = 122880
+flash_max_reason = "From the flash map, as for the T-Beam 1W: slot 0 (3 MiB) less 16 KiB."
+ram_max_reason = "Provisional, headroom rule: 97708 B measured on 25 December 2026, rounded up to 96 KiB, plus 25 percent."
+provisional = ["ram_max"]
+
 [board."rak4631/nrf52840".base]
 flash_regions = ["FLASH"]
 ram_regions = ["RAM"]

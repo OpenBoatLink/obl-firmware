@@ -65,6 +65,26 @@ If the port does not answer, hold BOOT, press and release RST, then release
 BOOT. The chip is then in its download mode, which always works: this project
 burns no eFuse and sets no secure boot option.
 
+## Wio Tracker L2 and L2 Pro
+
+**Not tried on a board yet.** What is known about the board and what is still
+to find: [board-wio-tracker-l2.md](board-wio-tracker-l2.md).
+
+As for the T-Beam: connect the antenna, read the whole flash into a file first,
+then build and load at address 0.
+
+```sh
+esptool --chip esp32s3 --port <port> read-flash 0 0x1000000 l2-backup.bin
+west build -p always --sysbuild -b wio_tracker_l2/esp32s3/procpu obl-firmware/app
+esptool --chip esp32s3 --port <port> write-flash 0 build/app/zephyr/zephyr.bin
+```
+
+The User/Boot button is read by the chip itself at power-up: held while the
+board is switched on or reset, it opens the download mode, and our image does
+not start. So nothing in our image can use "held at power-up" on this board. If
+the port does not answer, hold User/Boot, press and release RST, then release
+User/Boot.
+
 ## What a healthy start looks like
 
 The USB serial port repeats every 5 seconds:

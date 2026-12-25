@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+
+identifier: wio_tracker_l2/esp32s3/procpu
+name: Wio Tracker L2 PROCPU
+type: mcu
+arch: xtensa
+toolchain:
+  - zephyr
+supported:
+  - gpio
+  - uart
+  - watchdog
+vendor: seeed

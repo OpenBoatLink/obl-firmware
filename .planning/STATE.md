@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 02
 current_phase_name: Boards and flash map
 status: executing
-stopped_at: Plan 02-02 done, next 02-03 or 02-04
+stopped_at: Plan 02-03 done, next 02-04 (needs a person)
 last_updated: "2026-12-25T18:00:00.000Z"
 last_activity: 2026-12-25
-last_activity_desc: Plan 02-02 done
+last_activity_desc: Plan 02-03 done
 state_head: dda3a7a31dbdf60e1d0d25170cccf5e9833beee6
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 48
-  completed_plans: 10
+  completed_plans: 11
 ---
 
 # Project State
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (updated 2026-12-20); names and calls shared by the ph
 ## Current Position
 
 Phase: 02 (Boards and flash map) — EXECUTING
-Plan: 2 of 4 done
-Status: Phase 1 complete (CI green on 21 December 2026); Phases 2 to 11 planned, plan 02-01 done: first image runs on a Wio Tracker L1; plan 02-02 done: T-Beam, e-ink variant and RAK4631 build, flash maps written and checked
-Last activity: 2026-12-25 — Plan 02-02 done
+Plan: 3 of 4 done
+Status: Phase 1 complete (CI green on 21 December 2026); Phases 2 to 11 planned, plan 02-01 done: first image runs on a Wio Tracker L1; plan 02-02 done: T-Beam, e-ink variant and RAK4631 build, flash maps written and checked; plan 02-03 done: the Wio Tracker L2 builds from the maker's documents
+Last activity: 2026-12-25 — Plan 02-03 done
 
-Progress: [██░░░░░░░░] 21% (10 of 48 plans)
+Progress: [██░░░░░░░░] 23% (11 of 48 plans)
 
 ## Performance Metrics
 
@@ -103,7 +103,7 @@ None yet.
 - Plan 03-01 needs `obl-core` pushed with green CI after its Phase 8 (record module); Phase 2 does not need it and can start
 - Wanted from `obl-core`: a record rate near marks set by the committee, a record step while LoRa tracks are sent (the base rate of a race and the crew event for leaving are there since 7cced76), export and import of the duty counters, the number of the next record unit, removing one accepted phone, an emergency command from the phone for boards without a screen
 - A node without a time pulse needs time within half a slot to name a heard packet; plan 05-04 measures whether the receiver's messages are steady enough
-- The plans from 02-03 on were checked by reading; no Zephyr build and no hardware test of them has run
+- The plans from 02-04 on were checked by reading; no Zephyr build and no hardware test of them has run
 
 ## Deferred Items
 
@@ -116,5 +116,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-25
-Stopped at: own bootloader moved to Phase 8.1; plan 02-01 done; next is 02-02
+Stopped at: own bootloader moved to Phase 8.1; plans 02-01 to 02-03 done; next is 02-04
 Resume file: None

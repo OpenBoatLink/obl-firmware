@@ -102,6 +102,7 @@ hand. Change a purpose in `layout.toml` and run `python tools/lint/gen_architect
 | `app/src` | Source of the application. |
 | `boards/lilygo/t_beam_1w` | The T-Beam 1W board with LR2021 (also sold as 1W2), ESP32-S3: pins, supplies, roles. |
 | `boards/seeed/wio_tracker_l1` | Variants of Zephyr's own Wio Tracker L1: flash map, time pulse wire, roles. |
+| `boards/seeed/wio_tracker_l2` | The Wio Tracker L2 and L2 Pro board, ESP32-S3 with SX1262: pins from the maker's documents, boat role only. |
 | `docs` | Hand-written architecture text with the generated folder table. |
 | `dts/bindings` | OBL devicetree bindings and the vendor prefix list. |
 | `dts/bindings/board` | Binding of the obl_board node, the role list of a board. |
