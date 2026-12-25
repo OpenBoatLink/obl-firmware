@@ -109,6 +109,7 @@ Storage with 16 bytes per fix, a format that is not designed yet:
 2. What its bootloader does when an update is interrupted.
 3. Whether the pin header is fitted, in case an SD card module is needed.
 4. Timing and LoRa track with one fix every 10 s.
+5. Time the LR2021 needs to change between the HB and the LoRa mode. The Arduino test program, which sets every value anew through a general radio library, needs 10 to 12.5 ms (T-Beam, 25 December 2026); the specification leaves 1 ms at the start of a frame. The own driver has to be measured early.
 5. Current of a 10 Hz receiver at 1 Hz and at 10 Hz. The specification assumes only 10 % more at 10 Hz, from data sheets. If that holds, a slower rate saves memory but hardly any battery (19 December 2026, `obl-core` SPEC-PROPOSALS P20).
 6. The added time pulse wire: which pin of the GNSS receiver and which free pin of the microcontroller, and whether the pulse arrives with the precision the timing needs.
 7. Whether Bluetooth to a phone carries everything a committee node hears in a race with many boats, and how long its flash bridges a lost phone link.
