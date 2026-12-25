@@ -79,7 +79,6 @@ jobs:
         include:
           - { board: native_sim/native/64, name: native_sim }
           - { board: wio_tracker_l1/nrf52840, name: wio }
-          # - { board: rak4631/nrf52840, name: rak4631 }  # switched off until Phase 2 (D-08)
     steps:
       - uses: actions/checkout@%(a)s # v7.0.1
         with:
@@ -209,11 +208,11 @@ class PassingTests(SetupCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(out.splitlines()[-1], "setup: ok")
 
-    def test_list_rules_prints_thirteen_lines(self):
+    def test_list_rules_prints_every_rule(self):
         code, out = self.run_tool("--list-rules")
         self.assertEqual(code, 0, out)
         ids = [line.split(" ", 1)[0] for line in out.splitlines()]
-        self.assertEqual(ids, ["S%03d" % n for n in range(13)])
+        self.assertEqual(ids, ["S%03d" % n for n in range(13) if n != 6])
 
     def test_default_root_is_two_folders_above_the_script(self):
         env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
@@ -356,7 +355,7 @@ class ImageAndSdkTests(SetupCase):
 
 class MatrixTests(SetupCase):
     def test_s005_board_without_budget_key(self):
-        self.ci("          # - { board: rak4631", "          - { board: foo_board/chip, name: foo }\n          # - { board: rak4631")
+        self.ci("          - { board: wio_tracker_l1", "          - { board: foo_board/chip, name: foo }\n          - { board: wio_tracker_l1")
         out = self.only("S005")
         self.assertIn("foo_board/chip", out)
 
@@ -385,16 +384,6 @@ class MatrixTests(SetupCase):
     def test_s005_native_sim_missing(self):
         self.ci("          - { board: native_sim/native/64, name: native_sim }\n", "")
         self.only("S005")
-
-    def test_s006_commented_line_missing(self):
-        self.ci("          # - { board: rak4631/nrf52840, name: rak4631 }  # switched off until Phase 2 (D-08)\n", "")
-        out = self.only("S006")
-        self.assertIn("missing", out)
-
-    def test_s006_line_is_active(self):
-        self.ci("# - { board: rak4631", "- { board: rak4631")
-        out = self.has("S006", "S005")
-        self.assertIn("active", out)
 
 
 class TriggerTests(SetupCase):

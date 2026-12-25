@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * RAK4631, built in CI only: no device of this project uses it. It keeps
+ * Zephyr's flash map, which has no place for a record yet.
+ */
+#include <oblfw/retained-nrf52840.dtsi>
+
+/ {
+	aliases {
+		gnss = &gnss;
+		obl-usb = &board_cdc_acm_uart;
+	};
+
+	obl_board: obl-board {
+		compatible = "obl,board";
+		board-name = "RAK4631";
+		role-boat;
+	};
+};
+
+/* The serial port that the GNSS modules of the maker use on the base board. */
+&uart1 {
+	status = "okay";
+	current-speed = <9600>;
+
+	gnss: gnss-nmea-generic {
+		compatible = "gnss-nmea-generic";
+		status = "okay";
+	};
+};

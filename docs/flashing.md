@@ -15,6 +15,8 @@ Build:
 west build -p always --sysbuild -b wio_tracker_l1/nrf52840/obl obl-firmware/app
 ```
 
+For the model with the e-ink screen the board is `wio_tracker_l1/nrf52840/obl_eink`.
+
 By hand: press the reset button twice quickly. The board appears as a USB drive.
 Copy `build/app/zephyr/zephyr.uf2` onto it. The board restarts by itself.
 
@@ -30,6 +32,38 @@ adafruit-nrfutil dfu serial -pkg image.zip -p <bootloader port> -b 115200 --sing
 Another program that was built for the factory bootloader goes back the same way.
 The bootloader and the radio software of the factory (below 0x27000 and from
 0xF4000) are never written.
+
+## T-Beam 1W with LR2021 (1W2)
+
+**Connect an antenna before any program that transmits runs.** Without one the
+power amplifier can be destroyed.
+
+Our image replaces the start-up software and the program of the factory. So
+read the whole flash into a file first and keep it, one file for each board:
+
+```sh
+esptool --chip esp32s3 --port <port> read-flash 0 0x1000000 t-beam-backup.bin
+```
+
+The file can hold keys and Wi-Fi passwords of the former program. Do not
+publish it.
+
+Build and load. The image starts at address 0:
+
+```sh
+west build -p always --sysbuild -b t_beam_1w/esp32s3/procpu obl-firmware/app
+esptool --chip esp32s3 --port <port> write-flash 0 build/app/zephyr/zephyr.bin
+```
+
+The way back is the same command with the file of the first step:
+
+```sh
+esptool --chip esp32s3 --port <port> write-flash 0 t-beam-backup.bin
+```
+
+If the port does not answer, hold BOOT, press and release RST, then release
+BOOT. The chip is then in its download mode, which always works: this project
+burns no eFuse and sets no secure boot option.
 
 ## What a healthy start looks like
 

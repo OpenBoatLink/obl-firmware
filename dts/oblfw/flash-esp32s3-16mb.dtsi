@@ -1,0 +1,78 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * Flash of the ESP32-S3 boards with 16 MB. These addresses are final.
+ *
+ *   0x000000  0x020000  boot_partition: MCUboot, later
+ *   0x020000  0x300000  slot0_partition: the application, later
+ *   0x320000  0x301000  slot1_partition: second image, slot 0 plus one sector
+ *                       for the image swap; unused until our bootloader comes
+ *   0x621000  0x00F000  unused
+ *   0x630000  0x010000  factory_partition: identity
+ *   0x640000  0x010000  storage_partition: settings
+ *   0x650000  0x010000  record_state_partition: which records were confirmed
+ *   0x660000  0x5A0000  record_partition: the track record, 5760 KiB
+ *   0xC00000  0x400000  outbox_partition: what a committee node still has to
+ *                       pass on, 4 MiB
+ *
+ * Until our bootloader comes the chip starts the application directly. The
+ * image then lies from 0x000000 and may fill boot_partition and
+ * slot0_partition together.
+ */
+&flash0 {
+	reg = <0x0 0x1000000>;
+	ranges = <0x0 0x0 0x1000000>;
+
+	partitions {
+		ranges;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		boot_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			label = "mcuboot";
+			reg = <0x00000000 0x00020000>;
+		};
+
+		slot0_partition: partition@20000 {
+			compatible = "zephyr,mapped-partition";
+			label = "image-0";
+			reg = <0x00020000 0x00300000>;
+		};
+
+		slot1_partition: partition@320000 {
+			compatible = "zephyr,mapped-partition";
+			label = "image-1";
+			reg = <0x00320000 0x00301000>;
+		};
+
+		factory_partition: partition@630000 {
+			compatible = "zephyr,mapped-partition";
+			label = "factory";
+			reg = <0x00630000 0x00010000>;
+		};
+
+		storage_partition: partition@640000 {
+			compatible = "zephyr,mapped-partition";
+			label = "storage";
+			reg = <0x00640000 0x00010000>;
+		};
+
+		record_state_partition: partition@650000 {
+			compatible = "zephyr,mapped-partition";
+			label = "record-state";
+			reg = <0x00650000 0x00010000>;
+		};
+
+		record_partition: partition@660000 {
+			compatible = "zephyr,mapped-partition";
+			label = "record";
+			reg = <0x00660000 0x005a0000>;
+		};
+
+		outbox_partition: partition@c00000 {
+			compatible = "zephyr,mapped-partition";
+			label = "outbox";
+			reg = <0x00c00000 0x00400000>;
+		};
+	};
+};

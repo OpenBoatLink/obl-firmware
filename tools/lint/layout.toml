@@ -36,6 +36,10 @@ path = "tools/footprint"
 purpose = "Flash and RAM size check of a board build against budgets.toml, with its tests."
 
 [[folder]]
+path = "tools/flash"
+purpose = "Check that docs/flash-maps.md, the devicetree of a build and budgets.toml agree, with its tests."
+
+[[folder]]
 path = "tests/layout"
 purpose = "Shared helpers and guards of the tests that prove the layout check."
 
@@ -77,7 +81,7 @@ purpose = "Variants of Zephyr's own Wio Tracker L1: flash map, time pulse wire, 
 
 [[folder]]
 path = "boards/lilygo/t_beam_1w"
-purpose = "The T-Beam 1W board, ESP32-S3, minimal in Phase 1: chip, flash, console, one LED and the obl_board node."
+purpose = "The T-Beam 1W board with LR2021 (also sold as 1W2), ESP32-S3: pins, supplies, roles."
 
 [[folder]]
 path = "include/oblfw"

@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * The upper 4 KiB of the slow RTC memory of the ESP32-S3 keep their content
+ * over a reset (not over a power loss). The areas are the same as on the
+ * nRF52840 (retained-nrf52840.dtsi). The linker gets only the lower 4 KiB.
+ */
+/ {
+	chosen {
+		zephyr,boot-mode = &retained_boot_mode;
+	};
+
+	soc {
+		retained_sram: memory@50001000 {
+			compatible = "zephyr,memory-region", "mmio-sram";
+			reg = <0x50001000 0x1000>;
+			zephyr,memory-region = "RetainedMem";
+			status = "okay";
+
+			retainedmem {
+				compatible = "zephyr,retained-ram";
+				status = "okay";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				retained_boot_mode: retention@0 {
+					compatible = "zephyr,retention";
+					status = "okay";
+					reg = <0x0 0x10>;
+					prefix = [4f 42];
+					checksum = <4>;
+				};
+
+				retained_log: retention@10 {
+					compatible = "zephyr,retention";
+					status = "okay";
+					reg = <0x10 0xff0>;
+					prefix = [4f 4c];
+					checksum = <4>;
+				};
+			};
+		};
+	};
+};
+
+&rtc_slow_ram {
+	reg = <0x50000000 0x1000>;
+};

@@ -35,8 +35,8 @@ One application serves all devices. The role is chosen on the device, among the 
 | Board | Chip | Radio | Notes |
 |---|---|---|---|
 | Seeed Wio Tracker L1, OLED and e-ink | nRF52840 | SX1262 | Zephyr's own board, extended here; the GNSS time pulse is added with one wire |
-| RAKwireless RAK4631 | nRF52840 | SX1262 | Zephyr's own board; built in CI from Phase 2, not tested on hardware |
-| LilyGo T-Beam 1W with LR2021 | ESP32-S3 | LR2021 with power amplifier | Board definition in this repository; minimal in Phase 1 (chip, flash, serial console, one LED) |
+| RAKwireless RAK4631 | nRF52840 | SX1262 | Zephyr's own board; built in CI, not tested on hardware |
+| LilyGo T-Beam 1W with LR2021, also sold as 1W2 | ESP32-S3 | LR2021 with power amplifier | Board definition in this repository |
 | `native_sim` | PC | simulated | Tests without hardware |
 
 The board's hardware decides which roles it may play: a time pulse, a power amplifier, a USB link and enough flash.

@@ -1,26 +1,26 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 /*
- * T-Beam 1W, main core of the ESP32-S3 (board qualifier t_beam_1w/esp32s3/procpu).
+ * T-Beam 1W with the LR2021 radio, also sold as T-Beam 1W2: main core of the
+ * ESP32-S3 (board qualifier t_beam_1w/esp32s3/procpu).
  *
- * Phase 1 board: only what the build needs and what the board maker's page
- * confirms. The page is the T-Beam 1W document under docs/en in the maker's
- * public repository LilyGo-LoRa-Series. A value that page does not state is
- * left out or marked unconfirmed below.
+ * Every pin comes from the board maker's schematic (V1.1) and from the page
+ * T-Beam 1W in the maker's public repository LilyGo-LoRa-Series. What neither
+ * of them confirms is marked "to check on the board".
+ *
+ * GPIO 32 and higher are on gpio1, with the number less 32. GPIO 33 to 37
+ * belong to the extra RAM and are not usable. GPIO 43 and 44 (UART0) are kept
+ * free for test equipment.
  */
 
 /dts-v1/;
 
 #include <espressif/esp32s3/esp32s3.dtsi>
-/*
- * This board has no flash map of its own. Zephyr's Espressif build reads the
- * image offset from a partition node (it fails without one), so the board
- * includes the SoC vendor's stock 16 MB layout and names its first image slot
- * below. This is build plumbing only. BRD-04 (Phase 2) replaces it with the
- * project's flash map, which is fixed for good once devices are given out.
- */
-#include <espressif/partitions_0x0_amp_16M.dtsi>
+#include <oblfw/flash-esp32s3-16mb.dtsi>
+#include <oblfw/retained-esp32s3.dtsi>
 #include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+#include "t_beam_1w-pinctrl.dtsi"
 
 / {
 	model = "T-Beam 1W PROCPU";
@@ -28,59 +28,210 @@
 
 	aliases {
 		led0 = &led0;
+		sw0 = &button0;
+		lora0 = &lora;
+		gnss = &gnss;
+		obl-usb = &usb_serial;
+		watchdog0 = &wdt0;
 	};
 
 	chosen {
-		zephyr,sram = &sram0;
-		/*
-		 * The console uses the SoC's USB serial port, as the upstream
-		 * model board for this SoC does. The maker's page does not state
-		 * how the USB connector of this board is wired to the SoC, so
-		 * the console is unconfirmed until the first hardware check.
-		 */
+		zephyr,sram = &sram1;
 		zephyr,console = &usb_serial;
 		zephyr,shell-uart = &usb_serial;
 		zephyr,flash = &flash0;
 		zephyr,code-partition = &slot0_partition;
+		zephyr,display = &oled;
 	};
 
 	leds {
 		compatible = "gpio-leds";
 
-		/*
-		 * On-board LED on GPIO18, switched on with a high level. Pin:
-		 * pin table ("On Board LED") and LED description of the maker's
-		 * T-Beam 1W page. Polarity: the maker's ping-pong example for
-		 * this board defines LED_ON as HIGH for the same pin.
-		 */
 		led0: led_0 {
 			gpios = <&gpio0 18 GPIO_ACTIVE_HIGH>;
 		};
 	};
 
+	buttons {
+		compatible = "gpio-keys";
+
+		/* The button for the crew. */
+		button0: button_0 {
+			gpios = <&gpio0 17 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+			label = "User button";
+			zephyr,code = <INPUT_KEY_0>;
+		};
+
+		/* Held during a reset it opens the download mode of the chip. */
+		button_boot: button_1 {
+			gpios = <&gpio0 0 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+			label = "BOOT button";
+			zephyr,code = <INPUT_KEY_1>;
+		};
+	};
+
 	/*
-	 * The role list of this board is empty until the radio and the receiver
-	 * are described here (next plan): no role can work without them.
+	 * Supply of the radio with its amplifier, and of the fan. It is off
+	 * until a driver asks for it.
 	 */
+	radio_supply: radio-supply {
+		compatible = "regulator-fixed";
+		regulator-name = "radio-supply";
+		enable-gpios = <&gpio1 8 GPIO_ACTIVE_HIGH>;
+	};
+
+	/* The fan turns only while radio_supply is on. */
+	fan: fan {
+		compatible = "regulator-fixed";
+		regulator-name = "fan";
+		enable-gpios = <&gpio1 9 GPIO_ACTIVE_HIGH>;
+	};
+
+	/* Battery pack behind 300 kOhm and 150 kOhm. A diode lies in front of
+	 * it; the maker's program adds 0.25 V for it: to check on the board. */
+	vbatt: vbatt {
+		compatible = "voltage-divider";
+		io-channels = <&adc0 3>;
+		output-ohms = <150000>;
+		full-ohms = <450000>;
+	};
+
+	/* The board has no power management chip and no fuel gauge. */
+
 	obl_board: obl-board {
 		compatible = "obl,board";
 		board-name = "T-Beam 1W";
+		role-boat;
+		role-committee;
+		role-station;
+		role-mark;
+		role-safety;
+		/* The time pulse of the receiver, behind a diode: the level at
+		 * the pin is to check on the board. */
+		pps-gpios = <&gpio0 7 GPIO_ACTIVE_HIGH>;
+		power-amplifier;
 	};
 };
 
-/* The maker's page states a 16 MB flash (Arduino settings table, Flash Size). */
-&flash0 {
-	reg = <0x0 DT_SIZE_M(16)>;
-	ranges = <0x0 0x0 DT_SIZE_M(16)>;
+&psram0 {
+	size = <0x800000>;
+};
+
+&gpio0 {
+	status = "okay";
+};
+
+&gpio1 {
+	status = "okay";
+};
+
+&wdt0 {
+	status = "okay";
 };
 
 &usb_serial {
 	status = "okay";
 };
 
-/*
- * Not in this file on purpose: the radio, its amplifier and switch, the
- * positioning receiver and its time pulse, the power chip and
- * the wireless links, and the project's flash map. BRD-04 adds each of them
- * in Phase 2, from the maker's documents and the schematic.
- */
+&adc0 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	/* GPIO 4: battery, see vbatt. */
+	channel@3 {
+		reg = <3>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+	};
+};
+
+&adc1 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	/* GPIO 14: temperature of the amplifier, a 10 kOhm NTC to 3.3 V with
+	 * 10 kOhm to ground. Its curve is to check on the board. */
+	channel@3 {
+		reg = <3>;
+		zephyr,gain = "ADC_GAIN_1_4";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+	};
+};
+
+&i2c0 {
+	status = "okay";
+	clock-frequency = <I2C_BITRATE_FAST>;
+	pinctrl-0 = <&i2c0_default>;
+	pinctrl-names = "default";
+
+	/* The offsets are those of the usual 128x64 module: to check on the board. */
+	oled: sh1106@3c {
+		compatible = "sinowealth,sh1106";
+		reg = <0x3c>;
+		width = <128>;
+		height = <64>;
+		segment-offset = <2>;
+		page-offset = <0>;
+		display-offset = <0>;
+		multiplex-ratio = <63>;
+		segment-remap;
+		com-invdir;
+		prechargep = <0x22>;
+	};
+};
+
+&uart1 {
+	status = "okay";
+	current-speed = <9600>;
+	pinctrl-0 = <&uart1_default>;
+	pinctrl-names = "default";
+
+	/* Quectel L76K. Its wake-up input is on GPIO 16; its supply cannot be
+	 * switched off. */
+	gnss: gnss-nmea-generic {
+		compatible = "gnss-nmea-generic";
+		status = "okay";
+	};
+};
+
+&spi2 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	status = "okay";
+	pinctrl-0 = <&spim2_default>;
+	pinctrl-names = "default";
+	/* 0: the radio. 1: the slot of the memory card, which has no node. */
+	cs-gpios = <&gpio0 15 GPIO_ACTIVE_LOW>,
+		   <&gpio0 10 GPIO_ACTIVE_LOW>;
+
+	/*
+	 * Disabled: Zephyr has no driver for this radio; ours comes with the
+	 * radio drivers.
+	 *
+	 * Limits of the board maker, because of the power amplifier:
+	 * - at 2.4 GHz never set more than 8 dBm in the chip, more destroys
+	 *   the amplifier;
+	 * - below 1 GHz at most 22 dBm in the chip;
+	 * - never transmit without an antenna on the socket in use.
+	 *
+	 * The chip switches the amplifier and the antenna path itself, with
+	 * its pins DIO5 to DIO8.
+	 */
+	lora: lora@0 {
+		compatible = "semtech,lr2021";
+		reg = <0>;
+		status = "disabled";
+		spi-max-frequency = <DT_FREQ_M(8)>;
+		reset-gpios = <&gpio0 3 GPIO_ACTIVE_LOW>;
+		busy-gpios = <&gpio1 6 GPIO_ACTIVE_HIGH>;
+		/* DIO10: interrupt. DIO11: a rising edge starts a transmission. */
+		dio10-gpios = <&gpio0 1 GPIO_ACTIVE_HIGH>;
+		dio11-gpios = <&gpio0 21 GPIO_ACTIVE_HIGH>;
+	};
+};

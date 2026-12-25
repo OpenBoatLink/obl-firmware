@@ -1,0 +1,70 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Wio Tracker L1 with the e-ink screen, 250x122, instead of the OLED. */
+#include "wio_tracker_l1_obl_common.dtsi"
+
+/delete-node/ &oled;
+
+&pinctrl {
+	spi2_default: spi2_default {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 0, 13)>,
+				<NRF_PSEL(SPIM_MOSI, 0, 15)>;
+		};
+	};
+
+	spi2_sleep: spi2_sleep {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 0, 13)>,
+				<NRF_PSEL(SPIM_MOSI, 0, 15)>;
+			low-power-enable;
+		};
+	};
+};
+
+&spi2 {
+	compatible = "nordic,nrf-spim";
+	status = "okay";
+	cs-gpios = <&gpio0 19 GPIO_ACTIVE_LOW>;
+	pinctrl-0 = <&spi2_default>;
+	pinctrl-1 = <&spi2_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+/ {
+	chosen {
+		zephyr,display = &eink;
+	};
+
+	eink_bus: mipi-dbi {
+		compatible = "zephyr,mipi-dbi-spi";
+		spi-dev = <&spi2>;
+		dc-gpios = <&gpio0 16 GPIO_ACTIVE_HIGH>;
+		/* The maker changed the reset circuit between revisions of the
+		 * schematic: the polarity is to check on the board. */
+		reset-gpios = <&gpio0 14 GPIO_ACTIVE_LOW>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		eink: ssd1680@0 {
+			compatible = "gooddisplay,gdey0213b74", "solomon,ssd1680";
+			reg = <0>;
+			mipi-max-frequency = <4000000>;
+			width = <250>;
+			height = <122>;
+			busy-gpios = <&gpio0 17 GPIO_ACTIVE_HIGH>;
+			tssv = <0x80>;
+
+			full {
+				border-waveform = <0x05>;
+			};
+
+			partial {
+				border-waveform = <0x3c>;
+			};
+		};
+	};
+
+	obl_board: obl-board {
+		compatible = "obl,board";
+	};
+};

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # CI of obl-firmware: the checks first (layout check, generated table, manifest
-# text layer, setup check and the tests of the check tools), then the empty
-# application on three targets in the Zephyr CI container, each followed by its
-# size check; the PC simulation also runs and must print its version line, the
+# text layer, setup check and the tests of the check tools), then the
+# application on every target in the Zephyr CI container, each followed by its
+# size check and flash map check; the PC simulation also runs and must print its version line, the
 # unit tests run beside it, and one job builds our MCUboot with the application
 # to prove that both fit the final flash map (the boards do not carry it yet).
 #
@@ -79,6 +79,10 @@ jobs:
         run: |
           python3 -B -m unittest discover -s tools/footprint -t tools/footprint -v
 
+      - name: Flash map check tests
+        run: |
+          python3 -B -m unittest discover -s tools/flash -t tools/flash -v
+
   build:
     needs: checks
     runs-on: ubuntu-24.04
@@ -96,8 +100,9 @@ jobs:
         include:
           - { board: native_sim/native/64, name: native_sim }
           - { board: wio_tracker_l1/nrf52840/obl, name: wio_tracker_l1 }
+          - { board: wio_tracker_l1/nrf52840/obl_eink, name: wio_tracker_l1_eink }
           - { board: t_beam_1w/esp32s3/procpu, name: t_beam_1w }
-          # - { board: rak4631/nrf52840, name: rak4631 }  # switched off until Phase 2 (D-08)
+          - { board: rak4631/nrf52840, name: rak4631 }
     steps:
       # west init -l treats the parent folder as the workspace because west.yml
       # says self: path: obl-firmware, so the checkout lies in ws/obl-firmware.
@@ -151,6 +156,16 @@ jobs:
         run: |
           python3 -B obl-firmware/tools/footprint/measure.py --log "build-$NAME.log" --board "$BOARD" --image app
 
+      # The generated devicetree, docs/flash-maps.md and budgets.toml must agree.
+      - name: Flash map check
+        if: matrix.name != 'native_sim'
+        working-directory: ws
+        env:
+          BOARD: ${{ matrix.board }}
+          NAME: ${{ matrix.name }}
+        run: |
+          python3 -B obl-firmware/tools/flash/check_map.py --build-dir "build/$NAME" --board "$BOARD"
+
       # The application prints one line and then idles, so the time limit ends
       # it and its exit status is ignored. The line proves that obl-core links
       # and runs. No "grep -q" here: with the output sent to the null device the
@@ -197,6 +212,7 @@ jobs:
           python3 bootloader/mcuboot/scripts/imgtool.py verify -k "$OBLFW_SIGNING_KEY" build/fit/app/zephyr/zephyr.signed.bin
           python3 -B obl-firmware/tools/footprint/measure.py --log build-fit.log --board "$BOARD" --image app
           python3 -B obl-firmware/tools/footprint/measure.py --log build-fit.log --board "$BOARD" --image mcuboot --set mcuboot
+          python3 -B obl-firmware/tools/flash/check_map.py --build-dir build/fit --board "$BOARD"
 
       - name: Upload the build log
         if: always()

@@ -49,7 +49,6 @@ DEVCONTAINER = ".devcontainer/devcontainer.json"
 BUDGETS = "tools/footprint/budgets.toml"
 
 NATIVE_BOARD = "native_sim/native/64"
-SWITCHED_OFF_BOARD = "rak4631/nrf52840"
 SDK_ENV = "ZEPHYR_SDK_INSTALL_DIR"
 
 RULES = [
@@ -62,7 +61,6 @@ RULES = [
     ("S004", "The SDK version of the README block, of the workflow SDK folder and of the dev container folder disagree."),
     ("S005", "The matrix boards of the workflow and the board keys of budgets.toml differ (native_sim excepted), "
              "or the matrix is empty."),
-    ("S006", "The switched-off RAK4631 matrix line is missing as a comment, or it is active."),
     ("S007", "A trigger other than push and workflow_dispatch, or push branches other than dev and main."),
     ("S008", "Event data of the workflow context anywhere in the file, or the start of an expression in run text."),
     ("S009", "devcontainer.json is not valid JSON, or has no image or no SDK environment entry."),
@@ -437,8 +435,8 @@ def matrix_boards(code):
     return boards
 
 
-def check_matrix(code, raw, budget_keys, findings):
-    """S005 and S006."""
+def check_matrix(code, budget_keys, findings):
+    """S005."""
     boards = matrix_boards(code)
     if not boards:
         findings.append((CI, None, "S005", "the build matrix holds no board"))
@@ -454,18 +452,6 @@ def check_matrix(code, raw, budget_keys, findings):
                 findings.append((BUDGETS, None, "S005", "budget key %s is not in the matrix of ci.yml" % key))
         if NATIVE_BOARD not in names:
             findings.append((CI, None, "S005", "the matrix has no %s entry" % NATIVE_BOARD))
-
-    commented = 0
-    for i, line in enumerate(raw):
-        if "rak4631" not in line.lower():
-            continue
-        if line.lstrip().startswith("#"):
-            if re.search(r"board:\s*" + re.escape(SWITCHED_OFF_BOARD), line):
-                commented += 1
-        else:
-            findings.append((CI, i + 1, "S006", "the RAK4631 line is active; it is switched off until Phase 2 (D-08)"))
-    if commented == 0 and not any(f[2] == "S006" for f in findings):
-        findings.append((CI, None, "S006", "the commented matrix line for %s is missing (D-08)" % SWITCHED_OFF_BOARD))
 
 
 def load_devcontainer(text, findings):
@@ -537,7 +523,7 @@ def run(root):
     check_uses(code, findings)
     check_permissions(code, findings)
     check_jobs(code, findings)
-    check_matrix(code, raw, budget_keys, findings)
+    check_matrix(code, budget_keys, findings)
 
     dev_image, dev_sdk = load_devcontainer(dev_text, findings)
 

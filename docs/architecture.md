@@ -100,7 +100,7 @@ hand. Change a purpose in `layout.toml` and run `python tools/lint/gen_architect
 | `app` | The thin application: one image per board, no logic of its own. |
 | `app/boards` | One overlay per board that Zephyr defines and OBL does not change: what OBL does with that board. |
 | `app/src` | Source of the application. |
-| `boards/lilygo/t_beam_1w` | The T-Beam 1W board, ESP32-S3, minimal in Phase 1: chip, flash, console, one LED and the obl_board node. |
+| `boards/lilygo/t_beam_1w` | The T-Beam 1W board with LR2021 (also sold as 1W2), ESP32-S3: pins, supplies, roles. |
 | `boards/seeed/wio_tracker_l1` | Variants of Zephyr's own Wio Tracker L1: flash map, time pulse wire, roles. |
 | `docs` | Hand-written architecture text with the generated folder table. |
 | `dts/bindings` | OBL devicetree bindings and the vendor prefix list. |
@@ -115,6 +115,7 @@ hand. Change a purpose in `layout.toml` and run `python tools/lint/gen_architect
 | `tests/layout/rules` | One test file per layout rule, each showing that the rule fires. |
 | `tests/unit/subsys/caps` | Test of the board abilities, with the overlays of boards that must not build. |
 | `tests/unit/subsys/caps/src` | Source of that test. |
+| `tools/flash` | Check that docs/flash-maps.md, the devicetree of a build and budgets.toml agree, with its tests. |
 | `tools/footprint` | Flash and RAM size check of a board build against budgets.toml, with its tests. |
 | `tools/lint` | The layout check, its table (layout.toml), and the generator of the folder table in docs/architecture.md. |
 | `zephyr` | The Zephyr module description of this repository. |

@@ -98,7 +98,7 @@ Plans:
 Plans:
 
 - [x] 02-01-PLAN.md — Wio Tracker L1 on its factory bootloader, board abilities, fit check with MCUboot on the computer (wave 1)
-- [ ] 02-02-PLAN.md — T-Beam, e-ink variant and RAK4631; flash maps written down and checked (wave 2)
+- [x] 02-02-PLAN.md — T-Beam, e-ink variant and RAK4631; flash maps written down and checked (wave 2)
 - [ ] 02-03-PLAN.md — Board definition of the Wio Tracker L2 Pro from the maker's documents (wave 3)
 - [ ] 02-04-PLAN.md — On the boards: start over USB, LED, console, external flash, module print (needs a person) (wave 3)
 

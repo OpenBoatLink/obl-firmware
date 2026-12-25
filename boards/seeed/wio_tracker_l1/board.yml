@@ -6,3 +6,5 @@ board:
   variants:
   - name: obl
     qualifier: nrf52840
+  - name: obl_eink
+    qualifier: nrf52840
