@@ -32,27 +32,29 @@ on recorded tracks at about one position per second. No figure exists yet for
 5 positions per second.
 
 Every position that a boat sends as her own is recorded, whatever the rate of
-the race. That takes more memory than the rate itself: `obl-core` counts 900
-positions in an hour for HB on the open course, and 300 for LoRa tracks sent
-once a minute.
+the race. No position is stored twice: one that is due by the rate and is also
+sent is one entry, and the points of a LoRa track that repeat earlier ones are
+not stored again.
 
-Hours until the record is full, on the open course:
+Hours until the record is full, on the open course, with an HB position every 4
+seconds and a LoRa track once a minute. The lower figure is for sending times
+that never meet the grid of the rate:
 
-| Board | Record | Positions | 1 every 5 s, HB and LoRa | 1 every 5 s, HB only | 1 every 5 s, LoRa only | 1 every 10 s, HB and LoRa |
-|---|---|---|---|---|---|---|
-| Wio Tracker L1 | 1384 KiB | about 54 000 | 28 | 34 | 53 | 35 |
-| Boards with 16 MB | 5760 KiB | about 226 000 | 118 | 140 | 222 | 145 |
+| Board | Record | Positions | 1 every 5 seconds | 1 every 10 seconds |
+|---|---|---|---|---|
+| Wio Tracker L1 | 1384 KiB | about 54 000 | 32 to 38 | 36 to 50 |
+| Boards with 16 MB | 5760 KiB | about 226 000 | 135 to 158 | 151 to 210 |
 
-- The figures are cautious: a position that serves two purposes is counted
-  twice. They leave out the extra positions around the start and near marks.
+- The figures are calculated, not measured. They leave out the extra positions
+  around the start and near marks, and HB reports sent between the regular ones
+  because the boat turned or changed speed.
 - Out of range of a committee boat or station a boat sends half as many HB
-  positions. With HB and LoRa the boards with 16 MB then last about 154 hours at
-  1 every 5 seconds and 204 at 1 every 10; the Wio Tracker L1 about 37 and 48.
-  A long race lies between the two cases.
-- Five days without a break need 120 hours. The boards with 16 MB come close at
-  1 every 5 seconds in the worst case and have room at 1 every 10 seconds. The Wio Tracker L1 does
-  not hold them in any of these cases: a phone or a station has to collect the
-  record on the way.
+  positions, and the record lasts longer.
+- `obl_node_race_record_interval` counts a position with two uses twice, so its
+  warning comes early: 118 hours for the boards with 16 MB at 1 every 5 seconds.
+- Five days without a break need 120 hours. The boards with 16 MB hold them at
+  1 every 5 seconds. The Wio Tracker L1 does not at any rate: a phone or a
+  station has to collect the record on the way.
 - The race committee sets two rates: one for the open course, and one for the
   start, the marks and the time when the device does not know the course.
 
