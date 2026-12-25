@@ -207,7 +207,7 @@ Plans:
   1. A crew opens a pairing window with the button, bonded phones are listed and can be removed, and the link is encrypted; one phone controls the device at a time through one framed pipe with fragmentation, flow control and resume; after a lost link the device keeps tracking and reconnects without losing state, and the 1000-send test stays inside its limits with the link active
   2. Bluetooth throughput to one iPhone and two Android phones is measured for a race with 150 boats, in the foreground and in the background, and the result is written in `DECISIONS.md`
   3. One status record has the same meaning on OLED, e-ink, LEDs and the phone; a screen has at most five pages, including the address as a QR code and as text; a board with LEDs only uses one fixed set of at most six patterns, documented on one page; e-ink refresh never delays a radio slot
-  4. The button follows one grammar (short press moves on, long press selects, held while the start screen shows it enters service mode), every menu item is reachable with it, and power off needs a long hold with a countdown, with a second confirmation while racing; the role is chosen on the device, or from the phone on a board without a screen, stored, applied after a restart, refused while racing, and shown on the home page and in the LED patterns
+  4. The button follows one grammar (short press moves on, long press selects, held while the start screen shows it enters service mode), every menu item is reachable with it, each call for help has its own press pattern, a plain hold does nothing, and power off has a countdown, with a second confirmation while racing; the role is chosen on the device, or from the phone on a board without a screen, stored, applied after a restart, refused while racing, and shown on the home page and in the LED patterns
   5. "Ready to race" shows only when the device is joined, fix and time are good, battery and record space are enough and no update is pending; alerts (emergency, assistance asked, low battery, memory full, time lost) show on screen, LEDs and buzzer where present and are acknowledged with the button; while racing the screen shows only what the event's display settings allow; the phone can make a device blink and beep
 
 **Plans**: 5 plans in 5 waves
@@ -232,7 +232,7 @@ Plans:
   1. A crew joins a regatta through the phone: the device receives the signed package over Bluetooth, `obl-core` checks it, and the device reports accepted or rejected with the reason
   2. A crew joins on the device alone by choosing with the button a regatta heard on the radio, and accepts or rejects an invitation with the button or with the phone app acting as the button
   3. The device shows its join state (not joined, invited, joined with the regatta, left), and a crew leaves a regatta from the menu with a confirmation
-  4. A crew asks for assistance by a long hold with a cancel countdown, and declares retirement with a confirmation
+  4. A crew asks for assistance, reports an emergency and sends a distress by three different press patterns and ends each of them on the device, without a phone, and declares retirement with a confirmation
   5. A phone reads the record over Bluetooth, resumes after a break and confirms what it holds, a club station at the slipway reads the record without a phone on the boat, and a boat tracker works from joining through track, record and status to read-out on every board that allows the role
 
 **Plans**: 3 plans in 3 waves

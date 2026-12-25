@@ -101,7 +101,7 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 - [ ] **UI-01**: One status record (joined, GNSS, time, battery, recording, radio activity, phone link, racing, alert) is shown with the same meaning by OLED, e-ink, LEDs and the phone
 - [ ] **UI-02**: A screen has at most five pages (home, regatta, identity with QR code, power and record, device information); e-ink refreshes in a low-priority thread and never delays a radio slot
 - [ ] **UI-03**: A board with LEDs only uses one fixed set of at most six LED patterns, the same on every board and documented on one page
-- [ ] **UI-04**: The button follows one grammar: short press wakes or moves on, long press selects, held while the start screen shows it enters service mode; every menu item is reachable with the one button; power off needs a long hold with a countdown, and a second confirmation while racing
+- [ ] **UI-04**: The button follows one grammar: short press wakes or moves on, long press selects, held while the start screen shows it enters service mode; every menu item is reachable with the one button; each call for help has its own press pattern and is never ended by the same one; a plain hold does nothing; power off has a countdown, a second confirmation while racing, and is refused while an own call is active
 - [ ] **UI-05**: The device shows "ready to race" only when it is joined, its fix and time are good, battery and record space are enough, and no update is pending
 - [ ] **UI-06**: While racing, the screen shows only what the event's display settings allow
   - *Waits for `obl-core`* (display settings; specification v0.7.1 ARMS.9).
@@ -110,7 +110,7 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 
 ### Crew actions
 
-- [ ] **ACT-01**: A crew asks for assistance from the device by a long hold with a cancel countdown
+- [ ] **ACT-01**: A crew asks for assistance (2 short, 2 long, 2 short presses, with a cancel countdown), reports an emergency (3 long, with a cancel countdown) and sends a distress (SOS, at once) from the device, and ends each of them there, all without a phone
 - [ ] **ACT-02**: A crew declares retirement from the device, with confirmation
 - [ ] **ACT-03**: A safety boat sees the bearing and distance to an emergency position
   - The messages of ACT-01 to ACT-03 are delivered by `obl-core` (its Phase 7.1).
