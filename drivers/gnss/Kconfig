@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig OBLFW_GNSS
+	bool "Positioning receiver"
+	select GNSS
+	help
+	  Settings of the receiver beyond Zephyr's interface (oblfw/gnss.h). The
+	  driver follows from the devicetree node.
+
+if OBLFW_GNSS
+
+rsource "sim/Kconfig"
+
+endif

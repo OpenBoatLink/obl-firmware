@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config OBLFW_HWTIME_SIM
+	bool "Simulated clock (obl,hwtime-sim)"
+	default y
+	depends on DT_HAS_OBL_HWTIME_SIM_ENABLED
+	help
+	  For tests. Set SYS_CLOCK_TICKS_PER_SEC to 100000 or more: the
+	  simulation is as fine as one kernel tick.

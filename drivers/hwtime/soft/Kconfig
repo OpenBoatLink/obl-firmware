@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config OBLFW_HWTIME_SOFT
+	bool "Clock from the kernel time (obl,hwtime-soft)"
+	default y
+	depends on DT_HAS_OBL_HWTIME_SOFT_ENABLED
+	help
+	  Kernel time, a kernel timer and pin interrupts.

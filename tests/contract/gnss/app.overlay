@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/ {
+	chosen {
+		obl,hwtime = &sim_time;
+		obl,gnss = &sim_gnss;
+	};
+
+	sim_time: sim-time {
+		compatible = "obl,hwtime-sim";
+	};
+
+	sim_gnss: sim-gnss {
+		compatible = "obl,gnss-sim";
+		hwtime = <&sim_time>;
+	};
+};

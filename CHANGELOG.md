@@ -44,3 +44,7 @@ exists yet.
   the factory bootloader without a touch of the board.
 - Settings for our own MCUboot, built on request (`SB_CONFIG_BOOTLOADER_MCUBOOT=y`)
   to prove that it fits; it refuses to build without a key or with a public one.
+- Time path in the PC simulation: clock (`hwtime.h`), receiver (`gnss.h`), event
+  queue (`bus.h`) and `gnss_feed`, which names the UTC second of each time pulse
+  (`docs/timing.md`). Simulated clock and receiver with faults and track replay,
+  a clock from the kernel time, and contract tests for the drivers to come.

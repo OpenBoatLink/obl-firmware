@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Clock made of the kernel time and pin interrupts, for a board whose chip has
+  no driver of its own or no time pulse. As exact as a kernel tick and the delay
+  of an interrupt, so in the class of milliseconds: such a board is never a
+  source of time.
+
+compatible: "obl,hwtime-soft"
+
+include: base.yaml
+
+properties:
+  pps-gpios:
+    type: phandle-array
+    description: Pin that carries the time pulse of the positioning receiver.
+
+  radio-gpios:
+    type: phandle-array
+    description: Interrupt pin of the radio.

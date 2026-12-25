@@ -28,7 +28,7 @@ every commit.
 |-------|--------|-------------|
 | 0 | `lib/`, `third_party/` | the C library and its own folder; no Zephyr and no `obl-core` header |
 | 1 | `drivers/<kind>/<family>/` | Zephyr, driver interfaces, level 0, its own folder |
-| 2 | `subsys/bus/` | Zephyr kernel headers, level 0 |
+| 2 | `subsys/bus/` | Zephyr kernel headers, level 0, the clock `hwtime.h` |
 | 3 | `subsys/<service>/` | Zephyr, level 0, `bus`, public driver headers; no `obl-core` |
 | 4 | `subsys/engine`, `ports`, `caps` | level 3 through public headers, `obl-core` |
 | 5 | `subsys/role/` | `engine`, `bus`, public headers of level 3 |
@@ -104,21 +104,46 @@ hand. Change a purpose in `layout.toml` and run `python tools/lint/gen_architect
 | `boards/seeed/wio_tracker_l1` | Variants of Zephyr's own Wio Tracker L1: flash map, time pulse wire, roles. |
 | `boards/seeed/wio_tracker_l2` | The Wio Tracker L2 and L2 Pro board, ESP32-S3 with SX1262: pins from the maker's documents, boat role only. |
 | `docs` | Hand-written architecture text with the generated folder table. |
+| `drivers` | Hardware drivers, one folder per kind. |
+| `drivers/gnss` | Build files of the receiver drivers. |
+| `drivers/gnss/common` | The calls of gnss.h, the same for every receiver driver. |
+| `drivers/gnss/sim` | Simulated receiver with time pulse, faults and track replay, for tests. |
+| `drivers/hwtime` | Build files of the clock drivers. |
+| `drivers/hwtime/common` | The calls of hwtime.h, the same for every clock driver. |
+| `drivers/hwtime/sim` | Simulated clock with a rate error, for tests. |
+| `drivers/hwtime/soft` | Clock from the kernel time and pin interrupts, for boards without a time pulse. |
 | `dts/bindings` | OBL devicetree bindings and the vendor prefix list. |
 | `dts/bindings/board` | Binding of the obl_board node, the role list of a board. |
+| `dts/bindings/gnss` | Bindings of the receivers. |
+| `dts/bindings/time` | Bindings of the clocks. |
 | `dts/oblfw` | Flash maps and the RAM that survives a reset, one file per chip and layout. |
 | `include/oblfw` | Public headers, one per component; the only headers other folders may include. |
+| `subsys` | Services and glue, one folder per component. |
+| `subsys/bus` | The one event queue from the services to the engine, and the order of its events. |
 | `subsys/caps` | What the board can do, which roles it may play, and the versions of the image. |
+| `subsys/gnss_feed` | Names the UTC second of each time pulse; posts pulses, positions and the state of the pulse. |
 | `sysbuild` | Settings for every build with --sysbuild; builds our MCUboot only on request until Phase 8.1. |
 | `sysbuild/mcuboot` | Settings of our MCUboot for every board. |
 | `sysbuild/mcuboot/boards` | Settings of our MCUboot per board. |
+| `tests/contract/gnss` | Test that every receiver driver passes. |
+| `tests/contract/gnss/src` | Source of that test. |
+| `tests/contract/hwtime` | Test that every clock driver passes, with one fixture for each. |
+| `tests/contract/hwtime/src` | Source of that test and its fixtures. |
+| `tests/data/tracks` | Synthetic tracks for the simulated receiver; recorded tracks are never committed. |
 | `tests/layout` | Shared helpers and guards of the tests that prove the layout check. |
 | `tests/layout/rules` | One test file per layout rule, each showing that the rule fires. |
+| `tests/unit/drivers/gnss_sim` | Test of the replay of a track by the simulated receiver. |
+| `tests/unit/drivers/gnss_sim/src` | Source of that test. |
+| `tests/unit/subsys/bus` | Test of the order of the events. |
+| `tests/unit/subsys/bus/src` | Source of that test. |
 | `tests/unit/subsys/caps` | Test of the board abilities, with the overlays of boards that must not build. |
 | `tests/unit/subsys/caps/src` | Source of that test. |
+| `tests/unit/subsys/gnss_feed` | Test of the time path from the simulated receiver to the time base of obl-core. |
+| `tests/unit/subsys/gnss_feed/src` | Source of that test. |
 | `tools/flash` | Check that docs/flash-maps.md, the devicetree of a build and budgets.toml agree, with its tests. |
 | `tools/footprint` | Flash and RAM size check of a board build against budgets.toml, with its tests. |
 | `tools/lint` | The layout check, its table (layout.toml), and the generator of the folder table in docs/architecture.md. |
+| `tools/sim` | Tool that makes tracks for the simulated receiver, with its tests. |
 | `zephyr` | The Zephyr module description of this repository. |
 
 <!-- END GENERATED: folders -->

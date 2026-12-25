@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Simulated positioning receiver with time pulse, for the PC simulation. It can
+  replay a recorded track.
+
+compatible: "obl,gnss-sim"
+
+include: base.yaml
+
+properties:
+  hwtime:
+    type: phandle
+    required: true
+    description: The simulated clock (obl,hwtime-sim) that gets the time pulse.

@@ -4,4 +4,9 @@
 # component is added only when its Kconfig symbol is on.
 zephyr_include_directories(include)
 
-add_subdirectory_ifdef(CONFIG_OBLFW_CAPS subsys/caps)
+# The driver interfaces of this repository extend those of Zephyr, so Zephyr's
+# generator has to see them.
+zephyr_syscall_include_directories(include/oblfw)
+
+add_subdirectory(drivers)
+add_subdirectory(subsys)

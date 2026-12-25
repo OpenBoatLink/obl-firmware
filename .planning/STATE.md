@@ -1,19 +1,19 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.0
-current_phase: 02
-current_phase_name: Boards and flash map
+current_phase: 03
+current_phase_name: Time base and GNSS
 status: executing
-stopped_at: Plan 02-04 done, next 03-01
-last_updated: "2026-12-25T18:00:00.000Z"
-last_activity: 2026-12-25
-last_activity_desc: Plan 02-04 done
+stopped_at: Plan 03-01 done, next 03-02
+last_updated: "2026-12-26T12:00:00.000Z"
+last_activity: 2026-12-26
+last_activity_desc: Plan 03-01 done
 state_head: dda3a7a31dbdf60e1d0d25170cccf5e9833beee6
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 48
-  completed_plans: 12
+  completed_plans: 13
 ---
 
 # Project State
@@ -23,16 +23,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-20); names and calls shared by the phases: .planning/CONTRACTS.md
 
 **Core value:** Every OBL device carries out what `obl-core` decides at the exact moment it asks for, on every supported board, and keeps tracking without a phone.
-**Current focus:** Phase 02 — Boards and flash map
+**Current focus:** Phase 03 — Time base and GNSS
 
 ## Current Position
 
-Phase: 02 (Boards and flash map) — EXECUTING
-Plan: 4 of 4 done; CI green on 25 December 2026 with the pinned obl-core; open: L2 Pro on hardware (BRD-07)
+Phase: 03 (Time base and GNSS) — EXECUTING
+Plan: 1 of 3 done, on native_sim, with obl-core pinned at 708f5b2; Phase 2 open: L2 Pro on hardware (BRD-07)
 Status: Phase 1 complete (CI green on 21 December 2026); Phases 2 to 11 planned, plan 02-01 done: first image runs on a Wio Tracker L1; plan 02-02 done: T-Beam, e-ink variant and RAK4631 build, flash maps written and checked; plan 02-03 done: the Wio Tracker L2 builds from the maker's documents
-Last activity: 2026-12-25 — Plan 02-04 done, three boards run the firmware
+Last activity: 2026-12-26 — Plan 03-01 done, the time path works in the PC simulation
 
-Progress: [███░░░░░░░] 25% (12 of 48 plans)
+Progress: [███░░░░░░░] 27% (13 of 48 plans)
 
 ## Performance Metrics
 
@@ -100,7 +100,6 @@ None yet.
 - The image swap with the second slot in the external flash of the Wio Tracker L1 has no upstream example and is seen on a board only in Phase 8.1; if it fails there, updates over the air have to be thought over late
 - The flash map cannot change over the air; it is written and checked by a build in Phase 2 and becomes final in Phase 8.1. The Wio Tracker L1 has 2 MB shared by bootloader, two slots and the record
 - Phone throughput for a committee node with 150 boats is unproven (Phase 7 spike); it decides how useful the Wio Tracker L1 is as committee node
-- Plan 03-01 needs `obl-core` pushed with green CI after its Phase 8 (record module); Phase 2 does not need it and can start
 - Wanted from `obl-core`: (rates and short form of the record, LoRa positions and the crew event for leaving are there since 708f5b2) export and import of the duty counters, the number of the next record unit, removing one accepted phone, an emergency command from the phone for boards without a screen
 - A node without a time pulse needs time within half a slot to name a heard packet; plan 05-04 measures whether the receiver's messages are steady enough
 - The plans from 02-04 on were checked by reading; no Zephyr build and no hardware test of them has run

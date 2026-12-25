@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig OBLFW_BUS
+	bool "Event queue from the services to the engine"
+	select OBLFW_HWTIME
+
+if OBLFW_BUS
+
+config OBLFW_BUS_DEPTH
+	int "Events the queue holds"
+	default 32
+	range 4 256
+
+config OBLFW_BUS_BACKDATE_US
+	int "Margin in microseconds for an event without a time"
+	default 1000
+	range 0 10000
+	help
+	  Such an event gets the time now less this margin. A time pulse has its
+	  time from the hardware and arrives a little later; without the margin
+	  the event could overtake it, and the pulse would be lost.
+
+endif

@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+
+rsource "bus/Kconfig"
+rsource "caps/Kconfig"
+rsource "gnss_feed/Kconfig"

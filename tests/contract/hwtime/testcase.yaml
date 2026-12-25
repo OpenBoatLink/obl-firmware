@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+common:
+  platform_allow:
+    - native_sim/native/64
+  integration_platforms:
+    - native_sim/native/64
+  tags: time
+tests:
+  oblfw.contract.hwtime.sim:
+    extra_args: DTC_OVERLAY_FILE="sim.overlay"
+  oblfw.contract.hwtime.soft:
+    extra_args: DTC_OVERLAY_FILE="soft.overlay"

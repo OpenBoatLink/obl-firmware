@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Simulated clock with a rate error that a test sets, for the PC simulation.
+  Edges come from the test or from the simulated receiver.
+
+compatible: "obl,hwtime-sim"
+
+include: base.yaml

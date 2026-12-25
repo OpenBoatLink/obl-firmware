@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+common:
+  platform_allow:
+    - native_sim/native/64
+  integration_platforms:
+    - native_sim/native/64
+  tags: gnss
+tests:
+  oblfw.gnss_sim.track: {}
+  oblfw.gnss_sim.track_file:
+    extra_args: TRACK_BY_OPTION=1
+    extra_configs:
+      - CONFIG_OBLFW_GNSS_SIM_TRACK_FILE=y

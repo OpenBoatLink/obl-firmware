@@ -177,7 +177,7 @@ Further rules:
 | `drivers/hwtime` | One monotonic microsecond counter, capture channels, compare channels | radio driver, `gnss_feed`, `radio_exec` |
 | `drivers/gnss` | Receiver settings that Zephyr's driver lacks | `gnss_feed` |
 | `subsys/bus` | Event and action types, one bounded queue into the engine, the state snapshot | every producer below the engine |
-| `subsys/gnss_feed` | Turns fixes, UTC messages and pulse captures into events. It pairs nothing: pairing a pulse with its second is `obl-core` `air/timebase` (AIR-03) | `hwtime`, Zephyr GNSS, `bus` |
+| `subsys/gnss_feed` | Turns fixes, UTC messages and pulse captures into events. It names the UTC second of each pulse; `obl-core` `air/timebase` checks that second (AIR-03) | `hwtime`, Zephyr GNSS, `bus` |
 | `subsys/radio_exec` | Keeps a small time-ordered job table; stages each job early, arms the hardware compare, collects the result | `radio`, `hwtime`, `bus` |
 | `subsys/store` | Settings in three groups with format versions, record log, quiet windows for internal flash | flash, `bus` state |
 | `subsys/outbox` | Records waiting for a sink (USB, Bluetooth), acknowledged by log and sequence number, replayed after a lost link | `store`, `link_*` |

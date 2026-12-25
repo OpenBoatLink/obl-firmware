@@ -120,7 +120,7 @@ Plans:
 
 Plans:
 
-- [ ] 03-01-PLAN.md — Time path without a board: interfaces, simulated time and receiver, queue, `gnss_feed`; pin of `obl-core` moves (wave 1)
+- [x] 03-01-PLAN.md — Time path without a board: interfaces, simulated time and receiver, queue, `gnss_feed`; pin of `obl-core` moves (wave 1)
 - [ ] 03-02-PLAN.md — Time and receiver drivers for both chips, bench program (wave 2)
 - [ ] 03-03-PLAN.md — On the boards: pulse, pairing, holdover (needs a person) (wave 3)
 **Research flag**: Needs research and hardware spikes before planning. ESP32-S3 pulse capture on the MCPWM unit (the S3 has no event matrix); chip select of the SPI master in hardware on the nRF52840; L76K command set; which receiver pin and which free microcontroller pin carry the added wire (`DECISIONS.md` test 6).

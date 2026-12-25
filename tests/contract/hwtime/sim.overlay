@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+/ {
+	chosen {
+		obl,hwtime = &clock;
+	};
+
+	zephyr,user {
+		action-gpios = <&gpio0 2 GPIO_ACTIVE_HIGH>;
+	};
+
+	clock: clock {
+		compatible = "obl,hwtime-sim";
+	};
+};

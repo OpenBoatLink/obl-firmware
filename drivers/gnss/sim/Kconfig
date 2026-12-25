@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config OBLFW_GNSS_SIM
+	bool "Simulated receiver (obl,gnss-sim)"
+	default y
+	depends on DT_HAS_OBL_GNSS_SIM_ENABLED
+	depends on OBLFW_HWTIME_SIM
+	help
+	  For tests: time pulse, messages, faults and the replay
+	  of a track.
+
+config OBLFW_GNSS_SIM_TRACK_FILE
+	bool "Command line option --gnss-track=<file>"
+	depends on OBLFW_GNSS_SIM
+	help
+	  The PC simulation replays a track file of the computer it runs on.

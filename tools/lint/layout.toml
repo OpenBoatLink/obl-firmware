@@ -96,6 +96,106 @@ path = "subsys/caps"
 purpose = "What the board can do, which roles it may play, and the versions of the image."
 
 [[folder]]
+path = "drivers"
+purpose = "Hardware drivers, one folder per kind."
+
+[[folder]]
+path = "subsys"
+purpose = "Services and glue, one folder per component."
+
+[[folder]]
+path = "drivers/hwtime"
+purpose = "Build files of the clock drivers."
+
+[[folder]]
+path = "drivers/hwtime/common"
+purpose = "The calls of hwtime.h, the same for every clock driver."
+
+[[folder]]
+path = "drivers/hwtime/sim"
+purpose = "Simulated clock with a rate error, for tests."
+
+[[folder]]
+path = "drivers/hwtime/soft"
+purpose = "Clock from the kernel time and pin interrupts, for boards without a time pulse."
+
+[[folder]]
+path = "drivers/gnss"
+purpose = "Build files of the receiver drivers."
+
+[[folder]]
+path = "drivers/gnss/common"
+purpose = "The calls of gnss.h, the same for every receiver driver."
+
+[[folder]]
+path = "drivers/gnss/sim"
+purpose = "Simulated receiver with time pulse, faults and track replay, for tests."
+
+[[folder]]
+path = "subsys/bus"
+purpose = "The one event queue from the services to the engine, and the order of its events."
+
+[[folder]]
+path = "subsys/gnss_feed"
+purpose = "Names the UTC second of each time pulse; posts pulses, positions and the state of the pulse."
+
+[[folder]]
+path = "dts/bindings/time"
+purpose = "Bindings of the clocks."
+
+[[folder]]
+path = "dts/bindings/gnss"
+purpose = "Bindings of the receivers."
+
+[[folder]]
+path = "tests/unit/subsys/gnss_feed"
+purpose = "Test of the time path from the simulated receiver to the time base of obl-core."
+
+[[folder]]
+path = "tests/unit/subsys/gnss_feed/src"
+purpose = "Source of that test."
+
+[[folder]]
+path = "tests/unit/subsys/bus"
+purpose = "Test of the order of the events."
+
+[[folder]]
+path = "tests/unit/subsys/bus/src"
+purpose = "Source of that test."
+
+[[folder]]
+path = "tests/unit/drivers/gnss_sim"
+purpose = "Test of the replay of a track by the simulated receiver."
+
+[[folder]]
+path = "tests/unit/drivers/gnss_sim/src"
+purpose = "Source of that test."
+
+[[folder]]
+path = "tests/contract/hwtime"
+purpose = "Test that every clock driver passes, with one fixture for each."
+
+[[folder]]
+path = "tests/contract/hwtime/src"
+purpose = "Source of that test and its fixtures."
+
+[[folder]]
+path = "tests/contract/gnss"
+purpose = "Test that every receiver driver passes."
+
+[[folder]]
+path = "tests/contract/gnss/src"
+purpose = "Source of that test."
+
+[[folder]]
+path = "tests/data/tracks"
+purpose = "Synthetic tracks for the simulated receiver; recorded tracks are never committed."
+
+[[folder]]
+path = "tools/sim"
+purpose = "Tool that makes tracks for the simulated receiver, with its tests."
+
+[[folder]]
 path = "sysbuild"
 purpose = "Settings for every build with --sysbuild; builds our MCUboot only on request until Phase 8.1."
 
@@ -276,4 +376,65 @@ public_header = "caps.h"
 may_include = []
 allow_obl_core = true
 obl_core_reason = "It reports the version of obl-core, and from Phase 5 on the radio abilities in the type of obl-core."
+share_with = []
+
+[[component]]
+name = "hwtime"
+path = "drivers/hwtime"
+level = 1
+kind = "driver"
+public_header = "hwtime.h"
+may_include = []
+allow_obl_core = false
+share_with = []
+
+[[component]]
+name = "hwtime_sim"
+path = "drivers/hwtime/sim"
+level = 1
+kind = "driver"
+public_header = "hwtime_sim.h"
+may_include = ["hwtime"]
+allow_obl_core = false
+share_with = []
+
+[[component]]
+name = "gnss"
+path = "drivers/gnss"
+level = 1
+kind = "driver"
+public_header = "gnss.h"
+may_include = []
+allow_obl_core = false
+share_with = []
+
+[[component]]
+name = "gnss_sim"
+path = "drivers/gnss/sim"
+level = 1
+kind = "driver"
+public_header = "gnss_sim.h"
+may_include = ["gnss", "hwtime", "hwtime_sim"]
+allow_obl_core = false
+share_with = []
+
+# The bus reads the clock, because it gives a time to the events that come without one.
+[[component]]
+name = "bus"
+path = "subsys/bus"
+level = 2
+kind = "bus"
+public_header = "bus.h"
+may_include = ["hwtime"]
+allow_obl_core = false
+share_with = []
+
+[[component]]
+name = "gnss_feed"
+path = "subsys/gnss_feed"
+level = 3
+kind = "service"
+public_header = "gnss_feed.h"
+may_include = ["bus", "gnss", "hwtime"]
+allow_obl_core = false
 share_with = []

@@ -4,7 +4,7 @@
 # text layer, setup check and the tests of the check tools), then the
 # application on every target in the Zephyr CI container, each followed by its
 # size check and flash map check; the PC simulation also runs and must print its version line, the
-# unit tests run beside it, and one job builds our MCUboot with the application
+# unit and contract tests run beside it, and one job builds our MCUboot with the application
 # to prove that both fit the final flash map (the boards do not carry it yet).
 #
 # Pinned items, looked up on 20 December 2026:
@@ -82,6 +82,10 @@ jobs:
       - name: Flash map check tests
         run: |
           python3 -B -m unittest discover -s tools/flash -t tools/flash -v
+
+      - name: Track tool tests
+        run: |
+          python3 -B -m unittest discover -s tools/sim -t tools/sim -v
 
   build:
     needs: checks
@@ -180,11 +184,12 @@ jobs:
           cat run-native_sim.log
           grep -E '^oblfw [0-9]+\.[0-9]+\.[0-9]+ obl-core [0-9]+\.[0-9]+\.[0-9]+ spec 0\.7\.1$' run-native_sim.log > /dev/null
 
-      - name: Unit tests
+      # The unit tests, and the contract tests that every driver of a kind passes.
+      - name: Unit and contract tests
         if: matrix.name == 'native_sim'
         working-directory: ws
         run: |
-          west twister -T obl-firmware/tests/unit -p native_sim/native/64 -O twister-out
+          west twister -T obl-firmware/tests -p native_sim/native/64 -O twister-out
 
       # A board that lists a role its hardware cannot carry must not build, and
       # it must stop at the message that names the missing part.

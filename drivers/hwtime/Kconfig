@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig OBLFW_HWTIME
+	bool "Clock with timed edges and timed actions"
+	select GPIO
+	help
+	  The 64-bit microsecond clock of the device (oblfw/hwtime.h). The driver
+	  follows from the devicetree node.
+
+if OBLFW_HWTIME
+
+rsource "sim/Kconfig"
+rsource "soft/Kconfig"
+
+endif
