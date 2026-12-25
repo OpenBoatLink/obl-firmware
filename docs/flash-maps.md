@@ -42,8 +42,8 @@ on recorded tracks at about one position per second. No figure exists yet for
   every 5 seconds. The Wio Tracker L1 does not: it would need 1 about every 8
   seconds, or a phone or station that collects the record on the way.
 - Every position that was sent by radio is recorded as well, whatever the rate.
-- Fewer than one position a second while racing is decided, but `obl-core` does
-  not allow it yet. Until then every position is recorded while racing.
+- The race committee sets the rate of a race. Around the start, near marks and
+  while the device does not know the course, every position is recorded.
 
 The boards with 16 MB have `outbox_partition` for what a committee node still
 has to pass on. The Wio Tracker L1 has none. Its committee role uses

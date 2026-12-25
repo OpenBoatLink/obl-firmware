@@ -120,7 +120,7 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 - [ ] **REC-01**: A boat or safety boat device records its track in flash in closed blocks; after a reset or brown-out at most the open block is lost
   - *Waits for `obl-core`* SPEC-PROPOSALS P19 (block layout and signature).
 - [ ] **REC-02**: The record rate is a setting of each race, chosen by the race committee: a base rate (0.1, 0.2, 0.5 or 1 Hz) and at most 5 Hz around starts and marks. The device follows it as far as its memory allows, lowers the detail first, and can record five days; outside a regatta nothing is recorded unless the crew opts in
-  - *Waits for `obl-core`* for the field that carries the rate; until then the phone or the device menu sets it.
+  - The base rate comes in the start sequence (`obl-core` D-91). *Waits for `obl-core`* for a rate of its own near marks; until then the phone or the device menu sets that one.
 - [ ] **REC-03**: When the record is full, blocks are overwritten in this order: those the server confirmed, those a phone holds, then the rest, oldest first in each group
 - [ ] **REC-04**: The device reports the hours left at the current rate and the time of its oldest unconfirmed block
 - [ ] **REC-05**: A phone reads the record over Bluetooth, resumes after a break, and confirms what it holds
