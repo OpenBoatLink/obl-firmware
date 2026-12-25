@@ -45,8 +45,12 @@ Hours until the record is full, on the open course:
 
 - The figures are cautious: a position that serves two purposes is counted
   twice. They leave out the extra positions around the start and near marks.
+- Out of range of a committee boat or station a boat sends half as many HB
+  positions. With HB and LoRa the boards with 16 MB then last about 154 hours at
+  1 every 5 seconds and 204 at 1 every 10; the Wio Tracker L1 about 37 and 48.
+  A long race lies between the two cases.
 - Five days without a break need 120 hours. The boards with 16 MB come close at
-  1 every 5 seconds and have room at 1 every 10 seconds. The Wio Tracker L1 does
+  1 every 5 seconds in the worst case and have room at 1 every 10 seconds. The Wio Tracker L1 does
   not hold them in any of these cases: a phone or a station has to collect the
   record on the way.
 - The race committee sets two rates: one for the open course, and one for the
