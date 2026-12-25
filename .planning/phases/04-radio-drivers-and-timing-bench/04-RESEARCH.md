@@ -52,7 +52,7 @@ HB: 2-GFSK, 300 kbit/s, deviation 75 kHz, BT 0.5, preamble 16 bits 0xAAAA, sync 
 | Base | reset, `set_dio3_as_tcxo_ctrl`, `cal`, `cal_img`, `set_reg_mode(DCDC)`, `set_dio2_as_rf_sw_ctrl` (board) | reset, **load patch RAM** (section 6), calibrate, `SetRegMode`, DIO functions |
 | Packet type | `set_pkt_type(GFSK or LORA)` | `SetPacketType` |
 | HB modulation | br = 3413, fdev = 78643, pulse shape Gauss BT 0.5, RX bandwidth 467 kHz | FSK modulation params, RX bandwidth 476.2 kHz (bench value) |
-| HB packet | preamble 16 bit, detector 8 or 16 bit, sync 24 bit, fixed length 24, CRC off, whitening off | same |
+| HB packet | preamble 16 bit, detector 8 bit (16 bit loses 16 % on the LR2021, measured 25 December 2026), sync 24 bit, fixed length 24, CRC off, whitening off | same |
 | LoRa | SF7, BW250, CR 4/5, LDRO off; 8 symbols, explicit, CRC on; sync registers 0x0740 = 0x14, 0x24 | same; one-byte sync word 0x12 |
 | Frequency, power | `set_rf_freq`, `set_pa_cfg`, `set_tx_params(dbm, RAMP_10_US)` | `SetRfFrequency`, PA config, TX params |
 | Errata | datasheet "known limitations": TX modulation-quality bit (0x0889) before each TX, PA clamp (0x08D8) | work-arounds shipped with the driver |

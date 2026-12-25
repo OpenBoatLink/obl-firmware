@@ -131,6 +131,24 @@ Storage with 16 bytes per fix, an early estimate, replaced by "Record memory" ab
 | 0.5 Hz | 3.5 MB | no, about 3 days |
 | 1 Hz | 6.9 MB | no, about 1.5 days |
 
+## Time pulse and radio timing
+
+First measurement on 25 December 2026: Wio Tracker L1 (nRF52840, SX1262) with the added wire from test point TP14 to P0.02, and T-Beam 1W (ESP32-S3, LR2021), side by side at a window, 9 to 11 satellites. A bench program, not this firmware: pulse, radio interrupt and chip select captured by hardware timers (62.5 ns and 12.5 ns steps), sends from FS mode. Each board measures against its own time pulse, so the figures between boards contain the errors of both receivers and both radios. No common reference was wired, so a constant offset between the boards is not known.
+
+| Measured | Wio Tracker L1 | T-Beam 1W | Limit |
+| --- | --- | --- | --- |
+| Next pulse against the prediction from the one before, worst of about 100 | 0.06 us | 0.04 us | 5 us |
+| Crystal error, room temperature | -6.2 ppm | -1.2 ppm | |
+| Time error after 60 s without pulse, worst, steady room temperature | 0.7 us | 0.6 us | 5 us |
+| Send command against the requested instant, worst (T-Beam once at 0.57 us, else 0.02 us) | below 0.06 us | 0.57 us | 5 us |
+| HB sent by this board, send command to arrival on the other board, worst deviation from the mean (860 and 959 packets) | 0.8 us | 1.0 us | 5 us |
+| LoRa, the same (96 packets each way) | 0.2 us | 1.6 us | |
+
+- The start delay is constant and has to be subtracted by the driver: the packet begins at most about 117 us (SX1262, 40 us ramp), 287 us (SX1262, 200 us ramp) and 124 us (LR2021, 48 us ramp) after the send command; the figures include the delay of the receiver.
+- The LR2021 lost 16 % of the HB packets of the SX1262 (37 of 225) at a very strong signal while its preamble detector was set to the full 16 bits; with 8 bits it lost 2 of 301, with the detector off 0 of 225. The driver uses 8 bits; "off" is to be compared at a weak signal, where it may cause false starts.
+- The time pulse input of the T-Beam sees up to four false rising edges when the pulse ends, 100 ms after the true edge. Edges in this part of the second have to be ignored and are no sign of a fault.
+- Not measured: the constant offset between two receivers, weak signals, a moving boat, temperature changes, the moment when the power amplifier is really off.
+
 ## To test
 
 1. Current of the Wio Tracker with GNSS always on, and with one fix every 10 s.
@@ -139,6 +157,6 @@ Storage with 16 bytes per fix, an early estimate, replaced by "Record memory" ab
 4. Timing and LoRa track with one fix every 10 s.
 5. Reception right after a fast mode change of the LR2021. Measured on 25 December 2026 (T-Beam, ESP32-S3, SPI at 16 MHz, receive mode only, 200 changes each way): 0.63 ms from LoRa to HB and 0.53 ms from HB to LoRa, slowest 0.633 ms and 0.538 ms, until the chip reports that it receives. The specification leaves 1 ms. This needs an own driver that sends only the 15 commands that matter and keeps the crystal running in standby; with the crystal off in standby the change takes 1.6 to 1.7 ms, which is too long, and the general Arduino radio library needs 9 to 11 ms. Not tested yet: that packets are received without loss straight after such a change, and the change into transmission.
 6. Current of a 10 Hz receiver at 1 Hz and at 10 Hz. The specification assumes only 10 % more at 10 Hz, from data sheets. If that holds, a slower rate saves memory but hardly any battery (19 December 2026, `obl-core` SPEC-PROPOSALS P20).
-7. The added time pulse wire: which pin of the GNSS receiver and which free pin of the microcontroller, and whether the pulse arrives with the precision the timing needs.
+7. The added time pulse wire: which pin of the GNSS receiver and which free pin of the microcontroller, and whether the pulse arrives with the precision the timing needs. Answered on 25 December 2026: see "Time pulse and radio timing".
 8. Whether Bluetooth to a phone carries everything a committee node hears in a race with many boats, and how long its flash bridges a lost phone link.
 9. How the factory bootloader is replaced on each board (debug probe, or a one-time installer through the factory bootloader), and the flash map with the own bootloader.
