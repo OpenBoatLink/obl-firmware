@@ -109,8 +109,8 @@ Storage with 16 bytes per fix, a format that is not designed yet:
 2. What its bootloader does when an update is interrupted.
 3. Whether the pin header is fitted, in case an SD card module is needed.
 4. Timing and LoRa track with one fix every 10 s.
-5. Time the LR2021 needs to change between the HB and the LoRa mode. The Arduino test program, which sets every value anew through a general radio library, needs 10 to 12.5 ms (T-Beam, 25 December 2026); the specification leaves 1 ms at the start of a frame. The own driver has to be measured early.
-5. Current of a 10 Hz receiver at 1 Hz and at 10 Hz. The specification assumes only 10 % more at 10 Hz, from data sheets. If that holds, a slower rate saves memory but hardly any battery (19 December 2026, `obl-core` SPEC-PROPOSALS P20).
-6. The added time pulse wire: which pin of the GNSS receiver and which free pin of the microcontroller, and whether the pulse arrives with the precision the timing needs.
-7. Whether Bluetooth to a phone carries everything a committee node hears in a race with many boats, and how long its flash bridges a lost phone link.
-8. How the factory bootloader is replaced on each board (debug probe, or a one-time installer through the factory bootloader), and the flash map with the own bootloader.
+5. Reception right after a fast mode change of the LR2021. Measured on 25 December 2026 (T-Beam, ESP32-S3, SPI at 16 MHz, receive mode only, 200 changes each way): 0.63 ms from LoRa to HB and 0.53 ms from HB to LoRa, slowest 0.633 ms and 0.538 ms, until the chip reports that it receives. The specification leaves 1 ms. This needs an own driver that sends only the 15 commands that matter and keeps the crystal running in standby; with the crystal off in standby the change takes 1.6 to 1.7 ms, which is too long, and the general Arduino radio library needs 9 to 11 ms. Not tested yet: that packets are received without loss straight after such a change, and the change into transmission.
+6. Current of a 10 Hz receiver at 1 Hz and at 10 Hz. The specification assumes only 10 % more at 10 Hz, from data sheets. If that holds, a slower rate saves memory but hardly any battery (19 December 2026, `obl-core` SPEC-PROPOSALS P20).
+7. The added time pulse wire: which pin of the GNSS receiver and which free pin of the microcontroller, and whether the pulse arrives with the precision the timing needs.
+8. Whether Bluetooth to a phone carries everything a committee node hears in a race with many boats, and how long its flash bridges a lost phone link.
+9. How the factory bootloader is replaced on each board (debug probe, or a one-time installer through the factory bootloader), and the flash map with the own bootloader.
