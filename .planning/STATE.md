@@ -101,7 +101,7 @@ None yet.
 - The flash map cannot change over the air; it is written and checked by a build in Phase 2 and becomes final in Phase 8.1. The Wio Tracker L1 has 2 MB shared by bootloader, two slots and the record
 - Phone throughput for a committee node with 150 boats is unproven (Phase 7 spike); it decides how useful the Wio Tracker L1 is as committee node
 - Plan 03-01 needs `obl-core` pushed with green CI after its Phase 8 (record module); Phase 2 does not need it and can start
-- Wanted from `obl-core`: (rates and short form of the record, LoRa positions and the crew event for leaving are there since 5482df1) export and import of the duty counters, the number of the next record unit, removing one accepted phone, an emergency command from the phone for boards without a screen
+- Wanted from `obl-core`: (rates and short form of the record, LoRa positions and the crew event for leaving are there since 9aaa5ff) export and import of the duty counters, the number of the next record unit, removing one accepted phone, an emergency command from the phone for boards without a screen
 - A node without a time pulse needs time within half a slot to name a heard packet; plan 05-04 measures whether the receiver's messages are steady enough
 - The plans from 02-04 on were checked by reading; no Zephyr build and no hardware test of them has run
 
