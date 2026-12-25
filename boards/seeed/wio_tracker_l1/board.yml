@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Variants of Zephyr's own Wio Tracker L1. The board itself stays in Zephyr.
+board:
+  extend: wio_tracker_l1
+  variants:
+  - name: obl
+    qualifier: nrf52840

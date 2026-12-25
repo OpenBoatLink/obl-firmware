@@ -98,14 +98,23 @@ hand. Change a purpose in `layout.toml` and run `python tools/lint/gen_architect
 | `.devcontainer` | The container description with the same image as CI. |
 | `.github/workflows` | The CI workflow: checks first, then the board builds with the size check. |
 | `app` | The thin application: one image per board, no logic of its own. |
-| `app/boards` | One overlay per board target: what OBL does with that board. |
+| `app/boards` | One overlay per board that Zephyr defines and OBL does not change: what OBL does with that board. |
 | `app/src` | Source of the application. |
 | `boards/lilygo/t_beam_1w` | The T-Beam 1W board, ESP32-S3, minimal in Phase 1: chip, flash, console, one LED and the obl_board node. |
+| `boards/seeed/wio_tracker_l1` | Variants of Zephyr's own Wio Tracker L1: flash map, time pulse wire, roles. |
 | `docs` | Hand-written architecture text with the generated folder table. |
 | `dts/bindings` | OBL devicetree bindings and the vendor prefix list. |
 | `dts/bindings/board` | Binding of the obl_board node, the role list of a board. |
+| `dts/oblfw` | Flash maps and the RAM that survives a reset, one file per chip and layout. |
+| `include/oblfw` | Public headers, one per component; the only headers other folders may include. |
+| `subsys/caps` | What the board can do, which roles it may play, and the versions of the image. |
+| `sysbuild` | Settings for every build with --sysbuild; builds our MCUboot only on request until Phase 8.1. |
+| `sysbuild/mcuboot` | Settings of our MCUboot for every board. |
+| `sysbuild/mcuboot/boards` | Settings of our MCUboot per board. |
 | `tests/layout` | Shared helpers and guards of the tests that prove the layout check. |
 | `tests/layout/rules` | One test file per layout rule, each showing that the rule fires. |
+| `tests/unit/subsys/caps` | Test of the board abilities, with the overlays of boards that must not build. |
+| `tests/unit/subsys/caps/src` | Source of that test. |
 | `tools/footprint` | Flash and RAM size check of a board build against budgets.toml, with its tests. |
 | `tools/lint` | The layout check, its table (layout.toml), and the generator of the folder table in docs/architecture.md. |
 | `zephyr` | The Zephyr module description of this repository. |

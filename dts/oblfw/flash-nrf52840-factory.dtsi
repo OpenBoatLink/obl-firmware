@@ -1,0 +1,37 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * Internal flash of the nRF52840 while a board keeps its factory bootloader
+ * (up to Phase 8 of the plan). Include it after a devicetree that has the UF2
+ * layout of Zephyr (nrf52840_partition_uf2_sdv7.dtsi).
+ *
+ *   0x000000  0x027000  radio code of the factory, never written
+ *   0x027000  0x0A1000  slot0_partition: the application. It has the size of
+ *                       the final slot 0, so the image limit stays the same.
+ *   0x0C8000  0x022000  unused
+ *   0x0EA000  0x002000  factory_partition: identity
+ *   0x0EC000  0x008000  storage_partition: settings
+ *   0x0F4000  0x00C000  factory bootloader, never written
+ */
+/delete-node/ &code_partition;
+
+/ {
+	chosen {
+		zephyr,code-partition = &slot0_partition;
+	};
+};
+
+&flash0 {
+	partitions {
+		slot0_partition: partition@27000 {
+			compatible = "zephyr,mapped-partition";
+			label = "image-0";
+			reg = <0x00027000 0x000a1000>;
+		};
+
+		factory_partition: partition@ea000 {
+			compatible = "zephyr,mapped-partition";
+			label = "factory";
+			reg = <0x000ea000 0x00002000>;
+		};
+	};
+};

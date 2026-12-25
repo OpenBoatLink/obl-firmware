@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Wio Tracker L1 with the OLED screen. */
+#include "wio_tracker_l1_obl_common.dtsi"
+
+/ {
+	obl_board: obl-board {
+		compatible = "obl,board";
+	};
+};

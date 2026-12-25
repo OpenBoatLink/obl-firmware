@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+
+if BOARD_WIO_TRACKER_L1
+
+# The external flash is erased and written in its 4 KiB sectors.
+config NORDIC_QSPI_NOR_FLASH_LAYOUT_PAGE_SIZE
+	default 4096 if NORDIC_QSPI_NOR
+
+endif # BOARD_WIO_TRACKER_L1

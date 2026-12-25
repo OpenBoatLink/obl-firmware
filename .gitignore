@@ -1,4 +1,6 @@
 build/
+*.pem
+!keys/*-pub.pem
 build-*/
 twister-out*/
 __pycache__/

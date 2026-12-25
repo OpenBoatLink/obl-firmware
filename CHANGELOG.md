@@ -34,3 +34,13 @@ exists yet.
 - README setup steps, build and check commands, and a setup check
   (`tools/lint/setup_check.py`) that keeps README, workflow and container
   description equal.
+- Wio Tracker L1 as an extension of Zephyr's own board (`wio_tracker_l1/nrf52840/obl`)
+  on its factory bootloader, with the final map of the external flash and 4 KiB
+  of RAM that survives a reset.
+- Board abilities (`subsys/caps`) with the check that a board carries the roles
+  it lists.
+- First image: versions, board, abilities, roles, reset cause, check of the
+  external flash, watchdog, blinking LED; a computer can start the USB mode of
+  the factory bootloader without a touch of the board.
+- Settings for our own MCUboot, built on request (`SB_CONFIG_BOOTLOADER_MCUBOOT=y`)
+  to prove that it fits; it refuses to build without a key or with a public one.

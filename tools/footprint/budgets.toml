@@ -25,13 +25,22 @@
 
 schema_version = 1
 
-[board."wio_tracker_l1/nrf52840".base]
+[board."wio_tracker_l1/nrf52840/obl".base]
 flash_regions = ["FLASH"]
 ram_regions = ["RAM"]
 flash_max = 655360
-ram_max = 24576
-flash_max_reason = "D-10: the limit is the largest image that leaves room for the bootloader, both image copies and the record. The running image sits in the internal 1 MB flash; the downloaded copy for the update over the air sits in the external 2 MB flash, where each KB of image takes a KB from the record. 640 KiB (655360 B) leaves about five days of record at one fix every 5 s."
-ram_max_reason = "Provisional: 24 KiB, about four times the 6080 B measured for the empty application with all obl-core layers on the first build. It flags growth early. Replace it after the first CI run with the measured size rounded up to the next KiB plus 25 percent."
+ram_max = 19200
+flash_max_reason = "D-10, from the flash map: slot 0 (644 KiB) less one 4 KiB sector, which MCUboot keeps for the state of an image swap. The application area on the factory bootloader has the same size, so the limit does not change when our bootloader comes."
+ram_max_reason = "Provisional, headroom rule: 15096 B measured on 25 December 2026 for the first image of Phase 2, rounded up to 15 KiB, plus 25 percent."
+provisional = ["ram_max"]
+
+[board."wio_tracker_l1/nrf52840/obl".mcuboot]
+flash_regions = ["FLASH"]
+ram_regions = ["RAM"]
+flash_max = 131072
+ram_max = 40960
+flash_max_reason = "The boot partition of the final flash map (128 KiB). Measured on 25 December 2026 with recovery over USB: 71464 B."
+ram_max_reason = "Provisional, headroom rule: 32184 B measured on 25 December 2026, rounded up to 32 KiB, plus 25 percent."
 provisional = ["ram_max"]
 
 [board."t_beam_1w/esp32s3/procpu".base]

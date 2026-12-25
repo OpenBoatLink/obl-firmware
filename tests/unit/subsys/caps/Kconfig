@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config OBLFW_TEST_CAPS_FULL
+	bool "The overlay describes a board with every part"
+
+source "Kconfig.zephyr"

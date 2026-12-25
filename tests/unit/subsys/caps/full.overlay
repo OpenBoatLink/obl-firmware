@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* A board that has every part and lists every role. */
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+/ {
+	chosen {
+		zephyr,bt-hci = &part;
+		zephyr,display = &part;
+	};
+
+	aliases {
+		lora0 = &part;
+		gnss = &part;
+		obl-usb = &part;
+		sw0 = &part;
+		led0 = &part;
+	};
+
+	part: part {
+	};
+
+	psram0: psram0 {
+		compatible = "espressif,esp32-psram";
+		size = <0x800000>;
+	};
+
+	obl_board: obl-board {
+		compatible = "obl,board";
+		board-name = "full";
+		role-boat;
+		role-committee;
+		role-station;
+		role-mark;
+		role-safety;
+		pps-gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>;
+		power-amplifier;
+	};
+};
+
+&flash0 {
+	partitions {
+		record_partition: partition@fc000 {
+			label = "record";
+			reg = <0x000fc000 0x00004000>;
+		};
+	};
+};

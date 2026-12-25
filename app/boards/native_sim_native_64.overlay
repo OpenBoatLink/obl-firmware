@@ -3,10 +3,33 @@
  * Overlay for the simulator target native_sim/native/64.
  * The role list of the obl_board node is the one place where a decision about
  * roles is made. The simulator plays every role.
+ *
+ * The empty nodes behind the aliases are stand-ins, so that the simulator has
+ * the abilities its roles need. The simulated receiver, radio and USB link
+ * replace them later under the same alias.
  */
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
 / {
+	aliases {
+		lora0 = &sim_radio;
+		gnss = &sim_gnss;
+		obl-usb = &sim_usb;
+	};
+
+	sim_radio: sim-radio {
+	};
+
+	sim_gnss: sim-gnss {
+	};
+
+	sim_usb: sim-usb {
+	};
+
 	obl_board: obl-board {
 		compatible = "obl,board";
+		board-name = "PC simulation";
+		pps-gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>;
 		role-boat;
 		role-committee;
 		role-station;

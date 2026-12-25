@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * The last 4 KiB of RAM of the nRF52840 keep their content over a reset (not
+ * over a power loss). Bootloader and application use the same addresses. The
+ * magic prefix and the checksum make random content after power-on read as
+ * empty. A factory bootloader may overwrite this RAM: nothing may rely on it
+ * before our own bootloader is on the board.
+ */
+/ {
+	chosen {
+		zephyr,boot-mode = &retained_boot_mode;
+	};
+
+	retained_sram: sram@2003f000 {
+		compatible = "zephyr,memory-region", "mmio-sram";
+		reg = <0x2003f000 0x1000>;
+		zephyr,memory-region = "RetainedMem";
+		status = "okay";
+
+		retainedmem {
+			compatible = "zephyr,retained-ram";
+			status = "okay";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			retained_boot_mode: retention@0 {
+				compatible = "zephyr,retention";
+				status = "okay";
+				reg = <0x0 0x10>;
+				prefix = [4f 42];
+				checksum = <4>;
+			};
+
+			retained_log: retention@10 {
+				compatible = "zephyr,retention";
+				status = "okay";
+				reg = <0x10 0xff0>;
+				prefix = [4f 4c];
+				checksum = <4>;
+			};
+		};
+	};
+};
+
+&sram0 {
+	reg = <0x20000000 0x3f000>;
+};

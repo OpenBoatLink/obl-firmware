@@ -59,12 +59,12 @@
 	};
 
 	/*
-	 * The role list of this board. Phase 1 names the boat tracker role only;
-	 * the full list follows with BRD-05 in Phase 2.
+	 * The role list of this board is empty until the radio and the receiver
+	 * are described here (next plan): no role can work without them.
 	 */
 	obl_board: obl-board {
 		compatible = "obl,board";
-		role-boat;
+		board-name = "T-Beam 1W";
 	};
 };
 

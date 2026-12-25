@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Module entry: the settings of the OBL components, all off by default.
+menu "OBL firmware"
+
+rsource "subsys/caps/Kconfig"
+
+endmenu

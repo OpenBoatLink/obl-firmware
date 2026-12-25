@@ -3,14 +3,9 @@
 # CI of obl-firmware: the checks first (layout check, generated table, manifest
 # text layer, setup check and the tests of the check tools), then the empty
 # application on three targets in the Zephyr CI container, each followed by its
-# size check; the PC simulation also runs and must print its version line.
-#
-# This file was written on 20 December 2026 and has not run yet, because nothing
-# is pushed. Its first run happens after the user pushes obl-core and
-# obl-firmware, and that run is also the first proof of: the board build of the
-# ESP32-S3 target, the overlay file names, the ESP32-S3 region names in the size
-# check, the module without CMake and Kconfig files, the container, and the
-# pinned items below.
+# size check; the PC simulation also runs and must print its version line, the
+# unit tests run beside it, and one job builds our MCUboot with the application
+# to prove that both fit the final flash map (the boards do not carry it yet).
 #
 # Pinned items, looked up on 20 December 2026:
 # - actions/checkout v7.0.1 = 3d3c42e5aac5ba805825da76410c181273ba90b1;
@@ -100,7 +95,7 @@ jobs:
       matrix:
         include:
           - { board: native_sim/native/64, name: native_sim }
-          - { board: wio_tracker_l1/nrf52840, name: wio_tracker_l1 }
+          - { board: wio_tracker_l1/nrf52840/obl, name: wio_tracker_l1 }
           - { board: t_beam_1w/esp32s3/procpu, name: t_beam_1w }
           # - { board: rak4631/nrf52840, name: rak4631 }  # switched off until Phase 2 (D-08)
     steps:
@@ -140,7 +135,7 @@ jobs:
           BOARD: ${{ matrix.board }}
           NAME: ${{ matrix.name }}
         run: |
-          if west build -p always -b "$BOARD" obl-firmware/app -d "build/$NAME" > "build-$NAME.log" 2>&1; then
+          if west build -p always --sysbuild -b "$BOARD" obl-firmware/app -d "build/$NAME" > "build-$NAME.log" 2>&1; then
             cat "build-$NAME.log"
           else
             cat "build-$NAME.log"
@@ -154,7 +149,7 @@ jobs:
           BOARD: ${{ matrix.board }}
           NAME: ${{ matrix.name }}
         run: |
-          python3 -B obl-firmware/tools/footprint/measure.py --log "build-$NAME.log" --board "$BOARD"
+          python3 -B obl-firmware/tools/footprint/measure.py --log "build-$NAME.log" --board "$BOARD" --image app
 
       # The application prints one line and then idles, so the time limit ends
       # it and its exit status is ignored. The line proves that obl-core links
@@ -164,10 +159,44 @@ jobs:
         if: matrix.name == 'native_sim'
         working-directory: ws
         run: |
-          stat -c '%s bytes: %n' build/native_sim/zephyr/zephyr.exe
-          timeout 10 build/native_sim/zephyr/zephyr.exe > run-native_sim.log 2>&1 || true
+          stat -c '%s bytes: %n' build/native_sim/app/zephyr/zephyr.exe
+          timeout 10 build/native_sim/app/zephyr/zephyr.exe > run-native_sim.log 2>&1 || true
           cat run-native_sim.log
           grep -E '^oblfw [0-9]+\.[0-9]+\.[0-9]+ obl-core [0-9]+\.[0-9]+\.[0-9]+ spec 0\.7\.1$' run-native_sim.log > /dev/null
+
+      - name: Unit tests
+        if: matrix.name == 'native_sim'
+        working-directory: ws
+        run: |
+          west twister -T obl-firmware/tests/unit -p native_sim/native/64 -O twister-out
+
+      # A board that lists a role its hardware cannot carry must not build, and
+      # it must stop at the message that names the missing part.
+      - name: Boards that must not build
+        if: matrix.name == 'native_sim'
+        working-directory: ws
+        run: |
+          python3 -B obl-firmware/tests/unit/subsys/caps/must_not_build.py
+
+      # Our own bootloader is not on the boards yet. This build proves that it
+      # and the application fit the final flash map. The key lives for this run.
+      - name: Fit check with MCUboot
+        if: matrix.name == 'wio_tracker_l1'
+        working-directory: ws
+        env:
+          BOARD: ${{ matrix.board }}
+        run: |
+          export OBLFW_SIGNING_KEY="$RUNNER_TEMP/ci-key.pem"
+          python3 bootloader/mcuboot/scripts/imgtool.py keygen -t ecdsa-p256 -k "$OBLFW_SIGNING_KEY"
+          if west build -p always --sysbuild -b "$BOARD" obl-firmware/app -d build/fit -- -DSB_CONFIG_BOOTLOADER_MCUBOOT=y > build-fit.log 2>&1; then
+            cat build-fit.log
+          else
+            cat build-fit.log
+            exit 1
+          fi
+          python3 bootloader/mcuboot/scripts/imgtool.py verify -k "$OBLFW_SIGNING_KEY" build/fit/app/zephyr/zephyr.signed.bin
+          python3 -B obl-firmware/tools/footprint/measure.py --log build-fit.log --board "$BOARD" --image app
+          python3 -B obl-firmware/tools/footprint/measure.py --log build-fit.log --board "$BOARD" --image mcuboot --set mcuboot
 
       - name: Upload the build log
         if: always()

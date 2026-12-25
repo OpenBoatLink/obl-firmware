@@ -6,7 +6,8 @@ only in `third_party/`, unchanged and with its own licence; no such folder
 exists yet. Code under a copyleft licence is never copied in.
 
 The licences below were read from the source repositories at the pinned
-revisions (20 December 2026), not recalled. The modules are fetched by
+revisions (20 December 2026; `mcuboot` and `zcbor` 25 December 2026), not
+recalled. The modules are fetched by
 `west update` at the revisions that Zephyr v4.5.1 pins for them.
 
 | Part | Version | Licence | Source | How it comes in |
@@ -17,6 +18,8 @@ revisions (20 December 2026), not recalled. The modules are fetched by
 | `hal_espressif` | as pinned by Zephyr v4.5.1 (cc81db002332) | Apache-2.0 | https://github.com/zephyrproject-rtos/hal_espressif | name allow-list of the zephyr project |
 | `hal_xtensa` | as pinned by Zephyr v4.5.1 (60224c27bed1) | MIT | https://github.com/zephyrproject-rtos/hal_xtensa | name allow-list of the zephyr project |
 | `picolibc` | as pinned by Zephyr v4.5.1 (01254932e8e8) | BSD-3-Clause AND BSD-2-Clause AND LicenseRef-picolibc-other-permissive | https://github.com/zephyrproject-rtos/picolibc | name allow-list of the zephyr project |
+| `mcuboot` | as pinned by Zephyr v4.5.1 (d7a6b3d9f4e3) | Apache-2.0 AND BSD-3-Clause | https://github.com/zephyrproject-rtos/mcuboot | name allow-list of the zephyr project |
+| `zcbor` | as pinned by Zephyr v4.5.1 (9164bd18dcd8) | Apache-2.0 | https://github.com/zephyrproject-rtos/zcbor | name allow-list of the zephyr project |
 | `obl-core` | 0.7.0 (commit 51095200887d) | Apache-2.0 | https://github.com/OpenBoatLink/obl-core | west project |
 
 ## Notes on single parts
@@ -40,5 +43,11 @@ revisions (20 December 2026), not recalled. The modules are fetched by
   file (GPL-2.0-or-later) and a helper script (AGPL-3.0-or-later). Neither is
   compiled into any firmware image, and neither is copied into this
   repository. The licence column therefore lists the library licences only.
+- `mcuboot`: the `LICENSE` file is the Apache License 2.0. The bootloader checks
+  signatures with its own copy of TinyCrypt, which is BSD-3-Clause; its other
+  bundled libraries are not built. `sysbuild/mcuboot/prj.conf` in this
+  repository starts with the settings file of MCUboot at the pinned commit.
+- `zcbor`: the `LICENSE` file is the Apache License 2.0. Used only by the
+  recovery over USB of MCUboot.
 - `obl-core`: the `LICENSE` file of `obl-core` is the Apache License 2.0; its
   files carry no per-file tag.

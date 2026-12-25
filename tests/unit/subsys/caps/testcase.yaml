@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+common:
+  platform_allow:
+    - native_sim/native/64
+  integration_platforms:
+    - native_sim/native/64
+  tags: caps
+tests:
+  oblfw.caps.full:
+    extra_args: DTC_OVERLAY_FILE="full.overlay"
+    extra_configs:
+      - CONFIG_OBLFW_TEST_CAPS_FULL=y
+  oblfw.caps.minimal:
+    extra_args: DTC_OVERLAY_FILE="minimal.overlay"

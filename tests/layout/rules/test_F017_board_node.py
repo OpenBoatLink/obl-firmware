@@ -159,8 +159,8 @@ class F017Tests(LayoutCase):
         table = layout.load_table(REPO)
         files = layout.board_files(REPO, table)
         self.assertEqual(files, ["app/boards/native_sim_native_64.overlay",
-                                 "app/boards/wio_tracker_l1_nrf52840.overlay",
-                                 "boards/lilygo/t_beam_1w/t_beam_1w_procpu.dts"])
+                                 "boards/lilygo/t_beam_1w/t_beam_1w_procpu.dts",
+                                 "boards/seeed/wio_tracker_l1/wio_tracker_l1_nrf52840_obl.dts"])
         self.assertTrue((REPO / "dts" / "bindings" / "board" / "obl,board.yaml").is_file())
 
 

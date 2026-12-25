@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+identifier: wio_tracker_l1/nrf52840/obl
+name: Wio Tracker L1 (OBL)
+type: mcu
+arch: arm
+ram: 252
+flash: 644
+toolchain:
+  - zephyr
+supported:
+  - gpio
+  - watchdog
+vendor: seeed

@@ -97,7 +97,7 @@ Plans:
 
 Plans:
 
-- [ ] 02-01-PLAN.md — Wio Tracker L1 on its factory bootloader, board abilities, fit check with MCUboot on the computer (wave 1)
+- [x] 02-01-PLAN.md — Wio Tracker L1 on its factory bootloader, board abilities, fit check with MCUboot on the computer (wave 1)
 - [ ] 02-02-PLAN.md — T-Beam, e-ink variant and RAK4631; flash maps written down and checked (wave 2)
 - [ ] 02-03-PLAN.md — Board definition of the Wio Tracker L2 Pro from the maker's documents (wave 3)
 - [ ] 02-04-PLAN.md — On the boards: start over USB, LED, console, external flash, module print (needs a person) (wave 3)
@@ -337,7 +337,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Structure and checks | 8/8 | Complete | 2026-12-21 |
-| 2. Boards and flash map | 0/4 | Planned | - |
+| 2. Boards and flash map | 1/4 | In progress | - |
 | 3. Time base and GNSS | 0/3 | Planned | - |
 | 4. Radio drivers and timing bench | 0/5 | Planned | - |
 | 5. obl-core integration and roles skeleton | 0/4 | Planned | - |

@@ -1,0 +1,31 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * External flash (2 MB) of the Wio Tracker L1. These addresses are final.
+ *
+ *   0x000000  0x0A2000  slot1_partition: second image, slot 0 plus one sector
+ *                       for the image swap; unused until our bootloader comes
+ *   0x0A2000  0x004000  record_state_partition: which records were confirmed
+ *   0x0A6000  0x15A000  record_partition: the track record, 1384 KiB
+ */
+&p25q16h {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		slot1_partition: partition@0 {
+			label = "image-1";
+			reg = <0x00000000 0x000a2000>;
+		};
+
+		record_state_partition: partition@a2000 {
+			label = "record-state";
+			reg = <0x000a2000 0x00004000>;
+		};
+
+		record_partition: partition@a6000 {
+			label = "record";
+			reg = <0x000a6000 0x0015a000>;
+		};
+	};
+};

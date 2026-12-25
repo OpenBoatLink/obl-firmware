@@ -1,0 +1,24 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Must not build: role station without USB. */
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+/ {
+	chosen {
+		/delete-property/ zephyr,bt-hci;
+	};
+
+	aliases {
+		lora0 = &part;
+		gnss = &part;
+	};
+
+	part: part {
+	};
+
+	obl_board: obl-board {
+		compatible = "obl,board";
+		board-name = "negative";
+		role-station;
+		pps-gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>;
+	};
+};

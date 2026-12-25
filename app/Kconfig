@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config OBLFW_START_CHECK
+	bool "Check LED and external flash at start, with the watchdog running"
+	default y if $(dt_nodelabel_enabled,record_partition)
+	select FLASH
+	select FLASH_MAP
+	select WATCHDOG
+	help
+	  For boards. The simulator has no such parts.
+
+config OBLFW_USB_TOUCH
+	bool "Restart into the USB mode of the factory bootloader on request"
+	default y if $(dt_node_has_prop,/obl-board,usb-touch-register)
+	select REBOOT
+	select RETAINED_MEM
+	select UART_LINE_CTRL
+	help
+	  A computer that opens the USB port at 1200 baud asks for new firmware.
+	  Only for boards that keep their factory bootloader.
+
+source "Kconfig.zephyr"

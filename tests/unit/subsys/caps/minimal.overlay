@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The least a boat tracker needs: radio and receiver, without a time pulse. */
+/ {
+	aliases {
+		lora0 = &part;
+		gnss = &part;
+		/delete-property/ sw0;
+		/delete-property/ led0;
+	};
+
+	chosen {
+		/delete-property/ zephyr,bt-hci;
+		/delete-property/ zephyr,display;
+	};
+
+	part: part {
+	};
+
+	/* The chip can take extra RAM, but none is fitted. */
+	psram0: psram0 {
+		compatible = "espressif,esp32-psram";
+		size = <0>;
+	};
+
+	obl_board: obl-board {
+		compatible = "obl,board";
+		board-name = "minimal";
+		role-boat;
+	};
+};

@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.0
 current_phase: 02
 current_phase_name: Boards and flash map
-status: ready_to_execute
+status: executing
 stopped_at: Own bootloader moved to Phase 8.1
 last_updated: "2026-12-25T18:00:00.000Z"
 last_activity: 2026-12-25
@@ -13,7 +13,7 @@ progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 48
-  completed_plans: 8
+  completed_plans: 9
 ---
 
 # Project State
@@ -27,12 +27,12 @@ See: .planning/PROJECT.md (updated 2026-12-20); names and calls shared by the ph
 
 ## Current Position
 
-Phase: 02 (Boards and flash map) — READY TO EXECUTE
-Plan: 0 of 4
-Status: Phase 1 complete (CI green on 21 December 2026); Phases 2 to 11 planned, nothing of them built
+Phase: 02 (Boards and flash map) — EXECUTING
+Plan: 1 of 4 done
+Status: Phase 1 complete (CI green on 21 December 2026); Phases 2 to 11 planned, plan 02-01 done: first image runs on a Wio Tracker L1
 Last activity: 2026-12-25 — Own bootloader moved from Phase 2 to Phase 8.1
 
-Progress: [██░░░░░░░░] 17% (8 of 48 plans)
+Progress: [██░░░░░░░░] 19% (9 of 48 plans)
 
 ## Performance Metrics
 
@@ -103,7 +103,7 @@ None yet.
 - Plan 03-01 needs `obl-core` pushed with green CI after its Phase 8 (record module); Phase 2 does not need it and can start
 - Wanted from `obl-core`: a crew event to leave a regatta, a record step while racing, export and import of the duty counters, the number of the next record unit, removing one accepted phone, an emergency command from the phone for boards without a screen
 - A node without a time pulse needs time within half a slot to name a heard packet; plan 05-04 measures whether the receiver's messages are steady enough
-- The plans were checked by reading; no Zephyr build and no hardware test of them has run
+- The plans from 02-02 on were checked by reading; no Zephyr build and no hardware test of them has run
 
 ## Deferred Items
 
@@ -116,5 +116,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-25
-Stopped at: own bootloader moved to Phase 8.1; next is Phase 2, plan 02-01
+Stopped at: own bootloader moved to Phase 8.1; plan 02-01 done; next is 02-02
 Resume file: None

@@ -57,7 +57,7 @@ purpose = "Source of the application."
 
 [[folder]]
 path = "app/boards"
-purpose = "One overlay per board target: what OBL does with that board."
+purpose = "One overlay per board that Zephyr defines and OBL does not change: what OBL does with that board."
 
 [[folder]]
 path = "dts/bindings"
@@ -68,8 +68,44 @@ path = "dts/bindings/board"
 purpose = "Binding of the obl_board node, the role list of a board."
 
 [[folder]]
+path = "dts/oblfw"
+purpose = "Flash maps and the RAM that survives a reset, one file per chip and layout."
+
+[[folder]]
+path = "boards/seeed/wio_tracker_l1"
+purpose = "Variants of Zephyr's own Wio Tracker L1: flash map, time pulse wire, roles."
+
+[[folder]]
 path = "boards/lilygo/t_beam_1w"
 purpose = "The T-Beam 1W board, ESP32-S3, minimal in Phase 1: chip, flash, console, one LED and the obl_board node."
+
+[[folder]]
+path = "include/oblfw"
+purpose = "Public headers, one per component; the only headers other folders may include."
+
+[[folder]]
+path = "subsys/caps"
+purpose = "What the board can do, which roles it may play, and the versions of the image."
+
+[[folder]]
+path = "sysbuild"
+purpose = "Settings for every build with --sysbuild; builds our MCUboot only on request until Phase 8.1."
+
+[[folder]]
+path = "sysbuild/mcuboot"
+purpose = "Settings of our MCUboot for every board."
+
+[[folder]]
+path = "sysbuild/mcuboot/boards"
+purpose = "Settings of our MCUboot per board."
+
+[[folder]]
+path = "tests/unit/subsys/caps"
+purpose = "Test of the board abilities, with the overlays of boards that must not build."
+
+[[folder]]
+path = "tests/unit/subsys/caps/src"
+purpose = "Source of that test."
 
 [[folder]]
 path = ".github/workflows"
@@ -220,6 +256,16 @@ level = 7
 kind = "app"
 public_header = ""
 may_include = ["*"]
+allow_obl_core = false
+share_with = []
+
+[[component]]
+name = "caps"
+path = "subsys/caps"
+level = 4
+kind = "glue"
+public_header = "caps.h"
+may_include = []
 allow_obl_core = true
-obl_core_reason = "Phase 1 only: the application prints the library version through obl/base.h. The allowance is removed when subsys/caps provides the version in Phase 5."
+obl_core_reason = "It reports the version of obl-core, and from Phase 5 on the radio abilities in the type of obl-core."
 share_with = []

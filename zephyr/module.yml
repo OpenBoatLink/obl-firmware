@@ -4,12 +4,14 @@
 # the devicetree bindings of this repository known to every build of the
 # workspace, and it tells Zephyr that obl-core must be a module too.
 #
-# There is no cmake or kconfig key and no zephyr/CMakeLists.txt or
-# zephyr/Kconfig: nothing needs them yet (assumption A3 of the Phase 1
-# research). If the first build asks for them, add zephyr/CMakeLists.txt and
-# zephyr/Kconfig.
+# cmake and kconfig name the files at the root of the repository, which add the
+# components one by one. They are off unless an application switches them on.
 name: obl-firmware
 build:
+  cmake: .
+  kconfig: Kconfig
+  sysbuild-cmake: sysbuild
+  sysbuild-kconfig: sysbuild/Kconfig
   depends:
     - obl-core
   settings:

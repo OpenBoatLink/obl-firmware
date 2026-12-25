@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * Final map of the internal flash of the nRF52840, with our own bootloader.
+ * It replaces flash-nrf52840-factory.dtsi. Until our bootloader is put on the
+ * boards only the fit check uses it (sysbuild/).
+ *
+ *   0x000000  0x020000  boot_partition: MCUboot
+ *   0x020000  0x0A1000  slot0_partition: the application
+ *   0x0C1000  0x02F000  unused
+ *   0x0F0000  0x008000  storage_partition: settings
+ *   0x0F8000  0x002000  factory_partition: identity
+ *   0x0FA000  0x006000  unused
+ */
+/delete-node/ &reserved_partition_0;
+/delete-node/ &slot0_partition;
+/delete-node/ &factory_partition;
+/delete-node/ &storage_partition;
+/delete-node/ &boot_partition;
+
+&flash0 {
+	partitions {
+		boot_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			label = "mcuboot";
+			reg = <0x00000000 0x00020000>;
+		};
+
+		slot0_partition: partition@20000 {
+			compatible = "zephyr,mapped-partition";
+			label = "image-0";
+			reg = <0x00020000 0x000a1000>;
+		};
+
+		storage_partition: partition@f0000 {
+			compatible = "zephyr,mapped-partition";
+			label = "storage";
+			reg = <0x000f0000 0x00008000>;
+		};
+
+		factory_partition: partition@f8000 {
+			compatible = "zephyr,mapped-partition";
+			label = "factory";
+			reg = <0x000f8000 0x00002000>;
+		};
+	};
+};

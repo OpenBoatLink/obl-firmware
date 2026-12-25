@@ -1,0 +1,33 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * What every OBL variant of the Wio Tracker L1 shares: Zephyr's own board,
+ * the flash and RAM maps, and what the board can do. A screen that differs
+ * from Zephyr's board is set in the .dts of the variant.
+ */
+#include <../boards/seeed/wio_tracker_l1/wio_tracker_l1.dts>
+#include <oblfw/flash-nrf52840-factory.dtsi>
+#include <oblfw/flash-p25q16h.dtsi>
+#include <oblfw/retained-nrf52840.dtsi>
+
+/ {
+	aliases {
+		obl-usb = &board_cdc_acm_uart;
+	};
+
+	obl_board: obl-board {
+		compatible = "obl,board";
+		board-name = "Wio Tracker L1";
+		role-boat;
+		/* Committee node for small classes only: the RAM holds few boats. */
+		role-committee;
+		role-station;
+		role-mark;
+		role-safety;
+		/* The added wire from the time pulse of the receiver (TP14) to P0.02. */
+		pps-gpios = <&gpio0 2 GPIO_ACTIVE_HIGH>;
+		/* Restart into the serial mode of the factory bootloader, which
+		 * reads this value (DFU_MAGIC_SERIAL_ONLY_RESET) from GPREGRET. */
+		usb-touch-register = <&gpregret1>;
+		usb-touch-value = <0x4e>;
+	};
+};

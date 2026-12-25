@@ -14,8 +14,9 @@
 #     specification v0.7.1.
 # Every move of a pin is its own commit, and its message gives the reason.
 #
-# The name allow-list is the complete set of Zephyr modules that the three
-# Phase 1 targets need (native_sim, the Wio Tracker L1 and the T-Beam 1W).
+# The name allow-list is the complete set of Zephyr modules that the targets
+# need: native_sim, the Wio Tracker L1, the T-Beam 1W, and our MCUboot with its
+# recovery over USB (mcuboot, zcbor).
 # A module that is not listed here is not fetched, so nothing reaches the
 # firmware by accident. THIRD_PARTY.md lists every name of this file.
 manifest:
@@ -30,6 +31,8 @@ manifest:
           - hal_espressif
           - hal_xtensa
           - picolibc
+          - mcuboot
+          - zcbor
     - name: obl-core
       url: https://github.com/OpenBoatLink/obl-core
       revision: 51095200887d310c56d6e58769d275778e7c513e   # obl-core dev, 20 December 2026

@@ -4,17 +4,19 @@ obl-firmware is the firmware of every [OpenBoatLink (OBL)](https://github.com/Op
 
 ## Status
 
-Phase 1 of 11 is written (20 December 2026): the structure, the automatic checks and CI. No device code exists yet.
+Phase 1 (structure, automatic checks, CI) is done. Phase 2 (boards and flash map) has begun: the first image starts on a Wio Tracker L1 (25 December 2026). There is no radio, no GNSS and no protocol on a board yet.
 
 What exists today:
 
 - the west manifest `west.yml`, which pins Zephyr v4.5.1 and `obl-core` to exact commits, and the Zephyr module description of this repository;
-- an empty application in `app/` that prints three version numbers (the firmware, the `obl-core` library and the specification it is built for) and does nothing else;
+- a first application in `app/` that prints its versions, the board, its abilities and roles, checks the external flash and blinks;
+- the board abilities (`subsys/caps`): a role that the hardware of a board cannot carry stops the build;
+- the Wio Tracker L1 as an extension of Zephyr's own board, on its factory bootloader, and settings for our own MCUboot, so far only built to prove that it fits;
 - a minimal board definition for the T-Beam 1W (chip, flash, serial console, one LED);
 - the layout check (`tools/lint/layout.py`, rules F001 to F017), the size check (`tools/footprint/measure.py`), the manifest check and the setup check, each with tests;
 - the CI workflow `.github/workflows/ci.yml` and the dev container `.devcontainer/devcontainer.json`.
 
-The CI workflow has been checked as text on the development machine only; it has not run yet, so the builds on Zephyr v4.5.1 for the three targets are unconfirmed until its first run.
+While the firmware is developed, the boards keep the bootloader they are sold with. Our own comes in Phase 8.1, and no device is given out before that.
 
 ## Devices
 
@@ -44,7 +46,7 @@ The board's hardware decides which roles it may play: a time pulse, a power ampl
 - **Events in, actions out.** Hardware events (time pulse, fix, packet, command) go to `obl-core` through one queue. `obl-core` returns actions, such as "send these bytes at that time", and the firmware carries them out. The firmware makes no protocol decisions.
 - **Hardware does the microseconds.** A packet must leave within ±5 µs of its slot. The time pulse is captured by a hardware timer, and a hardware compare starts the transmission. Threads and the kernel clock are never in that path.
 - **Own radio drivers.** Zephyr's LoRa interface cannot send at an exact time or time-stamp a received packet, and it has no LR2021 driver. The drivers in this repository are built around Semtech's own command layers.
-- **Own bootloader.** Every device runs this project's MCUboot build. It starts only signed images and returns to the old image when a new one does not confirm itself. An update starts only on a command from the phone and never while the boat is racing.
+- **Own bootloader.** Every device that is given out runs this project's MCUboot build. It starts only signed images and returns to the old image when a new one does not confirm itself. An update starts only on a command from the phone and never while the boat is racing.
 
 ## Folders
 
@@ -88,18 +90,18 @@ CI runs the same steps. Where it differs, it says so: it has the checkout alread
 Build the application for a target, from the folder `ws`:
 
 ```sh
-west build -p always -b wio_tracker_l1/nrf52840 obl-firmware/app
-west build -p always -b t_beam_1w/esp32s3/procpu obl-firmware/app
-west build -p always -b native_sim/native/64 obl-firmware/app
+west build -p always --sysbuild -b wio_tracker_l1/nrf52840/obl obl-firmware/app
+west build -p always --sysbuild -b t_beam_1w/esp32s3/procpu obl-firmware/app
+west build -p always --sysbuild -b native_sim/native/64 obl-firmware/app
 ```
 
-`native_sim` runs on Linux or in the container: `build/zephyr/zephyr.exe` prints one line that starts with `oblfw` and holds the firmware version, the `obl-core` version and the specification version (0.7.1), then idles; stop it with Ctrl-C.
+`native_sim` runs on Linux or in the container: `build/app/zephyr/zephyr.exe` prints the versions, the board, its abilities and its roles every 5 seconds; stop it with Ctrl-C. How a board is flashed over USB is in [docs/flashing.md](docs/flashing.md).
 
 The size check reads the build log of a board and fails above the limit of that board in `tools/footprint/budgets.toml`:
 
 ```sh
-west build -p always -b wio_tracker_l1/nrf52840 obl-firmware/app > build.log 2>&1
-python obl-firmware/tools/footprint/measure.py --log build.log --board wio_tracker_l1/nrf52840
+west build -p always --sysbuild -b wio_tracker_l1/nrf52840/obl obl-firmware/app > build.log 2>&1
+python obl-firmware/tools/footprint/measure.py --log build.log --board wio_tracker_l1/nrf52840/obl --image app
 ```
 
 The checks run from the repository folder `ws/obl-firmware`:

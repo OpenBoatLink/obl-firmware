@@ -1,14 +1,40 @@
 # SPDX-License-Identifier: Apache-2.0
 
 description: |
-  The obl_board node of a board. It lists the roles the board plays. A listed
-  role whose needs the hardware does not meet fails the build (a later phase
-  adds that build check). The node sits in the overlay or the devicetree of the
-  board, which is the one place where a decision about roles is made.
+  The obl_board node of a board. It lists the roles the board plays and the
+  hardware facts that have no node of their own. A listed role whose needs the
+  hardware does not meet fails the build (subsys/caps). The node sits in the
+  overlay or the devicetree of the board, which is the one place where a
+  decision about roles is made.
 
 compatible: "obl,board"
 
 properties:
+  board-name:
+    type: string
+    required: true
+    description: Name of the board for people, printed at start.
+
+  pps-gpios:
+    type: phandle-array
+    description: |
+      Pin that carries the time pulse of the positioning receiver. Absent on a
+      board without a time pulse, which can then play the boat role only.
+
+  power-amplifier:
+    type: boolean
+    description: The board has a power amplifier behind the radio chip.
+
+  usb-touch-register:
+    type: phandle
+    description: |
+      Retained register that asks the factory bootloader for its USB mode after
+      a restart. Only on a board that keeps its factory bootloader.
+
+  usb-touch-value:
+    type: int
+    description: The value (one byte) that the factory bootloader expects.
+
   role-boat:
     type: boolean
     description: The board may play the boat tracker role.

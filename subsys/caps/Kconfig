@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config OBLFW_CAPS
+	bool "Board abilities, roles and versions"
+	depends on OBL
+	help
+	  Reads from the devicetree what the board can do and which roles it
+	  lists. A listed role that the hardware cannot carry stops the build.

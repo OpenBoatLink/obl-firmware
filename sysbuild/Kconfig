@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Settings for every build with --sysbuild, hooked in by zephyr/module.yml.
+# Only defaults: they are read before those of Zephyr, so they win.
+#
+# No bootloader is built by default: the boards keep their factory bootloader
+# until Phase 8.1 of the plan. With SB_CONFIG_BOOTLOADER_MCUBOOT=y our MCUboot
+# is built together with the application in the final flash map, as a proof
+# that both fit. That build needs a key (OBLFW_SIGNING_KEY); see CMakeLists.txt.
+
+choice BOOTLOADER
+	default BOOTLOADER_NONE
+endchoice
+
+if BOOTLOADER_MCUBOOT
+
+choice MCUBOOT_MODE
+	default MCUBOOT_MODE_SWAP_USING_OFFSET
+endchoice
+
+choice BOOT_SIGNATURE_TYPE
+	default BOOT_SIGNATURE_TYPE_ECDSA_P256
+endchoice
+
+config BOOT_SIGNATURE_KEY_FILE
+	string
+	default "$(OBLFW_SIGNING_KEY)"
+
+endif # BOOTLOADER_MCUBOOT

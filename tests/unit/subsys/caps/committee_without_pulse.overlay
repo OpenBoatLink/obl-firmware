@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Must not build: role committee without a time pulse. */
+/ {
+	aliases {
+		lora0 = &part;
+		gnss = &part;
+		obl-usb = &part;
+	};
+
+	part: part {
+	};
+
+	obl_board: obl-board {
+		compatible = "obl,board";
+		board-name = "negative";
+		role-committee;
+	};
+};
