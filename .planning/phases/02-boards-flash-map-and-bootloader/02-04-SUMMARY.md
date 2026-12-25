@@ -36,4 +36,4 @@ The figures are in DECISIONS.md, "Phase 2 bench results". In short: the T-Beam k
 - Closed after the run: the antenna sockets of the T-Beam, seen from the side of the OLED screen, are left 2.4 GHz and top right LoRa. The stickers ("T-BEAM 1W", "LR2021 830-945MHz") confirm that 1W and 1W2 are one board.
 - Reset polarity of the e-ink screen: needs the first screen code.
 - Wio Tracker L2 Pro: not there yet (BRD-07).
-- CI has not run on Phase 2: nothing is pushed.
+- Closed after the run: CI is green for all six targets, built with the pinned `obl-core` (25 December 2026).
