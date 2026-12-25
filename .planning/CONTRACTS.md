@@ -46,13 +46,13 @@ Written on 25 December 2026, so that the plans of Phases 2 to 10 fit together. `
 | `link_ble.h` | `subsys/link_ble`, 7 | session state and key of the phone, answer, pairing window, forget all |
 | `ui.h` | `subsys/ui`, 7 | `struct oblfw_status` (the one status record) and its setters, ask, alert, identify, `action_register` (menu entries come in groups by it), `may_show` (display settings) |
 | `power.h` | `subsys/power`, 6 | battery in percent, charging, steps, modes; `oblfw_power_off(confirmed)` (-EBUSY while racing if not confirmed, and always while an own call is active); `oblfw_power_long_race_set` and `_get` (-EBUSY while racing, -ENOTSUP without LoRa, applies after a restart) |
-| `update.h`, `diag.h` | 9 (boot confirm and identity print already in 2) | gate, confirm, self-test list, kept log |
+| `update.h`, `diag.h` | 9 (identity print already in 2, short confirm in 8.1) | gate, confirm, self-test list, kept log |
 
 Kconfig symbols start with `CONFIG_OBLFW_`, devicetree compatibles with `obl,`, public C names with `oblfw_`. Role symbols are `CONFIG_OBLFW_ROLE_BOAT`, `_COMMITTEE`, `_STATION`, `_MARK`, `_SAFETY`.
 
 Frame channels: 07-01 owns the list; channel 2 is the record read-out (08-03), channel 16 the outbox. Control operations: 1 to 19 Phase 7, 20 to 39 Phase 8, 40 to 59 Phase 9 (40 factory reset, 41 information, 42 log, 43 update command), from 60 Phase 10.
 
-Board targets: `wio_tracker_l1/nrf52840/obl` (e-ink `wio_tracker_l1/nrf52840/obl_eink`), `rak4631/nrf52840`, `t_beam_1w/esp32s3/procpu`, the L2 Pro as named in 02-03. The plain name of the Wio Tracker L1 has the maker's flash map and cannot build our application. Every `--sysbuild` build needs `OBLFW_SIGNING_KEY`, a key outside the repository. `tools/footprint/measure.py` needs `--log` and `--board`.
+Board targets: `wio_tracker_l1/nrf52840/obl` (e-ink `wio_tracker_l1/nrf52840/obl_eink`), `rak4631/nrf52840`, `t_beam_1w/esp32s3/procpu`, the L2 Pro as named in 02-03. The plain name of the Wio Tracker L1 has the maker's flash map and cannot build our application. Boards are built with `--sysbuild`, so that build paths stay the same when our bootloader comes. Up to Phase 8 this builds no bootloader and needs no key: the boards keep their factory bootloader (ESP32-S3: direct start) and are flashed over USB (docs/flashing.md). From Phase 8.1 on every `--sysbuild` build needs `OBLFW_SIGNING_KEY`, a key outside the repository. The record, the outbox and the kept RAM have their final addresses from Phase 2 on; settings and identity move once, in Phase 8.1. `tools/footprint/measure.py` needs `--log` and `--board`.
 
 Devicetree: aliases `lora0`, `gnss`, `obl-usb`. The time pulse pin is `pps-gpios` of `obl_board` in Phase 2; Phase 3 moves it to the `obl,hwtime` node and deletes the copy. Nodes for time, receiver and radio live in the board files (Wio: the shared `.dtsi` of both variants), not in `app/boards`, because the board tests need them too.
 
@@ -70,9 +70,9 @@ Phase 5 needs from Phases 3 and 4 only their first plans (interfaces and simulat
 
 ## 5. Button at power-up and memory kept over a reset
 
-Held while power comes on: recovery of the bootloader (UPD-08), except on the Wio Tracker L2 Pro, which uses the download mode of its chip. Held while the start screen shows (or while the start LED pattern runs): service mode (UI-04). The two never overlap.
+Held while power comes on: from Phase 8.1 on recovery of the bootloader (UPD-08), before that nothing of ours, except on the Wio Tracker L2 Pro, which uses the download mode of its chip. Held while the start screen shows (or while the start LED pattern runs): service mode (UI-04). The two never overlap.
 
-A piece of RAM that keeps its content over a reset (kept log, reset reason, boot mode) is reserved in Phase 2 at one address in both the bootloader and the application of every board, because the bootloader cannot change over the air: 4 KiB at 0x2003F000 (nRF52840) and at 0x50001000 (ESP32-S3, to check), split into `retained_boot_mode` (16 bytes) and `retained_log` (4080 bytes).
+A piece of RAM that keeps its content over a reset (kept log, reset reason, boot mode) is reserved in Phase 2 at one address in both the bootloader and the application of every board, because the bootloader cannot change over the air (the bootloader itself comes in Phase 8.1; until then nothing relies on content kept over a reset): 4 KiB at 0x2003F000 (nRF52840) and at 0x50001000 (ESP32-S3, to check), split into `retained_boot_mode` (16 bytes) and `retained_log` (4080 bytes).
 
 Flash for the outbox of a committee: boards with 16 MB have their own `outbox_partition` of 4 MiB. The Wio Tracker L1 has none: a device is a boat or a committee node, never both, so the committee role uses `record_partition` there. A change to or from the committee role erases that partition; it is refused while unread blocks are in it unless the crew confirms their loss apart (REC-08). So a boat keeps the whole memory for its record.
 

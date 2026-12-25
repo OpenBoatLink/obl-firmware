@@ -347,7 +347,7 @@ Code under a copyleft licence is never copied in. Zephyr's own drivers may be re
 | Firmware version | in `VERSION`; reported in the device information (DIAG-01) |
 | Zephyr | v4.5.1 pinned by tag; one planned move to 4.6 LTS (Phase 11) |
 | `obl-core` | pinned to an exact version; a change runs the `obl-core` conformance tests against the firmware's ports |
-| Image version | the firmware version, checked by MCUboot; the downgrade rule is set in Phase 2 |
+| Image version | the firmware version, checked by MCUboot; the downgrade rule is set in Phase 8.1 |
 | Flash map | one per board; it cannot change over the air, so a change needs a cable |
 | Stored data | a format version in every block (REC-09); an update converts or drops, never misreads (UPD-06) |
 

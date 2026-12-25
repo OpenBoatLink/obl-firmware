@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v1.0
 current_phase: 02
-current_phase_name: Boards, flash map and own bootloader
+current_phase_name: Boards and flash map
 status: ready_to_execute
-stopped_at: Phases 2 to 11 planned
+stopped_at: Own bootloader moved to Phase 8.1
 last_updated: "2026-12-25T18:00:00.000Z"
 last_activity: 2026-12-25
-last_activity_desc: Phases 2 to 11 planned
+last_activity_desc: Own bootloader moved from Phase 2 to Phase 8.1
 state_head: dda3a7a31dbdf60e1d0d25170cccf5e9833beee6
 progress:
-  total_phases: 11
+  total_phases: 12
   completed_phases: 1
-  total_plans: 46
+  total_plans: 48
   completed_plans: 8
 ---
 
@@ -23,16 +23,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-20); names and calls shared by the phases: .planning/CONTRACTS.md
 
 **Core value:** Every OBL device carries out what `obl-core` decides at the exact moment it asks for, on every supported board, and keeps tracking without a phone.
-**Current focus:** Phase 02 — Boards, flash map and own bootloader
+**Current focus:** Phase 02 — Boards and flash map
 
 ## Current Position
 
-Phase: 02 (Boards, flash map and own bootloader) — READY TO EXECUTE
-Plan: 0 of 5
+Phase: 02 (Boards and flash map) — READY TO EXECUTE
+Plan: 0 of 4
 Status: Phase 1 complete (CI green on 21 December 2026); Phases 2 to 11 planned, nothing of them built
-Last activity: 2026-12-25 — Phases 2 to 11 planned
+Last activity: 2026-12-25 — Own bootloader moved from Phase 2 to Phase 8.1
 
-Progress: [██░░░░░░░░] 17% (8 of 46 plans)
+Progress: [██░░░░░░░░] 17% (8 of 48 plans)
 
 ## Performance Metrics
 
@@ -74,6 +74,7 @@ Recent decisions affecting current work:
 - [Roadmap, 20 Dec 2026]: power (PWR-01 to PWR-05) sits with storage in Phase 6, because the critical low-battery step closes the open record block
 - [Roadmap, 20 Dec 2026]: joining, read-out and crew actions are Phase 8, apart from Phase 7, because they wait for `obl-core` Phase 7
 - [Phase 1 context, 20 Dec 2026]: based on specification v0.7.1, exact `obl-core` commit pinned; Phase 1 builds `native_sim`, the Wio Tracker L1 and a small T-Beam 1W board; the RAK4631 is built only, from Phase 2; the update copy lies in external flash on the Wio (image under about 640 KB); folders grow per phase; firmware version 0.1.0; container with the CI image for `native_sim`
+- [Order, 25 Dec 2026]: the owner moved our own bootloader from Phase 2 to Phase 8.1; until then factory bootloader and USB; no device leaves the bench before Phase 8.1 is done
 - [Planning, 25 Dec 2026]: Phases 2 to 11 planned in one go against the real `obl-core` node; choices that wait for the owner are marked in the CONTEXT files and in DECISIONS.md
 - [Init, 20 Dec 2026]: MCUboot is the bootloader on every device; a station can also be updated by cable; the first version includes long-race mode, crew actions, radio test mode and slipway read-out
 - [Phase 01]: layout.toml keys fixed (schema_version, [scan] skip_names and skip_prefixes, [[folder]] path and purpose); a rule is appended to RULES in the same commit as its test file
@@ -96,7 +97,8 @@ None yet.
 ### Blockers/Concerns
 
 - Timing may work on the desk and fail under Bluetooth, flash and logging load; the 1000-send test in Phase 4 decides the radio design
-- The flash map cannot change over the air; it is fixed in Phase 2. The Wio Tracker L1 has 2 MB shared by bootloader, two slots and the record
+- The image swap with the second slot in the external flash of the Wio Tracker L1 has no upstream example and is seen on a board only in Phase 8.1; if it fails there, updates over the air have to be thought over late
+- The flash map cannot change over the air; it is written and checked by a build in Phase 2 and becomes final in Phase 8.1. The Wio Tracker L1 has 2 MB shared by bootloader, two slots and the record
 - Phone throughput for a committee node with 150 boats is unproven (Phase 7 spike); it decides how useful the Wio Tracker L1 is as committee node
 - Plan 03-01 needs `obl-core` pushed with green CI after its Phase 8 (record module); Phase 2 does not need it and can start
 - Wanted from `obl-core`: a crew event to leave a regatta, a record step while racing, export and import of the duty counters, the number of the next record unit, removing one accepted phone, an emergency command from the phone for boards without a screen
@@ -114,5 +116,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-25
-Stopped at: Phases 2 to 11 planned; next is Phase 2, plan 02-01
+Stopped at: own bootloader moved to Phase 8.1; next is Phase 2, plan 02-01
 Resume file: None

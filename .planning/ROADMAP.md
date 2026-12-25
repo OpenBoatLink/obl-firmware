@@ -4,13 +4,13 @@
 
 The firmware grows in layers, with a hardware test at the start of each layer that decides a design.
 
-Phase 1 builds the structure and the automatic checks, so that all later code is well organised from the first commit. Phases 2 to 4 are the hardware layers: boards, flash map and own bootloader, then the time base, then the radio drivers. Phase 5 connects `obl-core`. Phase 6 adds storage, record and power. Phase 7 adds the phone link, status and controls. Phase 8 completes the boat tracker with joining, read-out and crew actions. Phase 9 adds updates and service. Phase 10 completes the station, committee, mark and safety boat devices. Phase 11 moves to Zephyr 4.6 LTS after April 2027.
+Phase 1 builds the structure and the automatic checks, so that all later code is well organised from the first commit. Phases 2 to 4 are the hardware layers: boards and flash map, then the time base, then the radio drivers. Up to Phase 8 the boards keep their factory bootloader; Phase 8.1 replaces it with our own, before updates (Phase 9) and before any device is given out (decided 25 December 2026). Phase 5 connects `obl-core`. Phase 6 adds storage, record and power. Phase 7 adds the phone link, status and controls. Phase 8 completes the boat tracker with joining, read-out and crew actions. Phase 9 adds updates and service. Phase 10 completes the station, committee, mark and safety boat devices. Phase 11 moves to Zephyr 4.6 LTS after April 2027.
 
 `obl-core` has delivered its node (its Phases 1 to 7.1, checked on 25 December 2026), so the firmware uses the real node from Phase 5 on. A stub is written only for what is still missing when a plan runs: the on-board record and race reports (`obl-core` Phase 8) and the heading and display part (Phase 8.1). Each phase names what it waits for in its "Depends on" line. [CONTRACTS.md](CONTRACTS.md) fixes the names and calls that the phases share.
 
 Inside a phase, interfaces and simulation come first and need no board; measurements on the boards come last. Phase 5 needs only the first plans of Phases 3 and 4, so it can run beside their measurements. Those first plans (03-01, 04-01) need no board of Phase 2 either. The pin of `obl-core` moves in 03-01, since the first pinned commit has an empty time base.
 
-Eleven phases carry 106 requirements and five kinds of device. This is more than the usual size for standard granularity, because the scope is the full set of devices (decided 20 December 2026).
+Twelve phases (Phase 8.1 included) carry 106 requirements and five kinds of device. This is more than the usual size for standard granularity, because the scope is the full set of devices (decided 20 December 2026).
 
 ### Hardware bench
 
@@ -26,7 +26,7 @@ Where each hardware measurement requirement belongs:
 |-------------|-------|-----------|
 | TIME-04 | Phase 4 | The send instant decides the radio design (hardware chain or interrupt) |
 | TEST-02 | Phase 4 | The test method and the first runs of the 1000-send test |
-| TEST-03 | Phase 4 | Collects the five results in `DECISIONS.md`. The update power-cut test runs in Phase 2 and the holdover test in Phase 3. Send instant, full power on a low battery and internal flash stall run in Phase 4, before the record design of Phase 6 is fixed |
+| TEST-03 | Phase 4 | Collects the five results in `DECISIONS.md`. The update power-cut test runs in Phase 8.1, so its row stays open until then, and the holdover test in Phase 3. Send instant, full power on a low battery and internal flash stall run in Phase 4, before the record design of Phase 6 is fixed |
 | PWR-05 | Phase 6 | The current per mode decides the long-race mode and the low-battery steps |
 | CMT-07 | Phase 7 | Phone throughput decides the link design (L2CAP or GATT), which the committee node of Phase 10 uses |
 
@@ -40,13 +40,14 @@ Where each hardware measurement requirement belongs:
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Structure and checks** - Folders, west manifest, layout check, size gate, licence check and CI (CI green on 21 December 2026)
-- [ ] **Phase 2: Boards, flash map and own bootloader** - Five boards start through the project's signed MCUboot, with a written flash map
+- [ ] **Phase 2: Boards and flash map** - The boards start our firmware on their factory bootloader, with a written flash map in which our MCUboot is proven to fit
 - [ ] **Phase 3: Time base and GNSS** - Pulse capture, UTC second pairing, time quality and pulse loss detection
 - [ ] **Phase 4: Radio drivers and timing bench** - SX126x and LR2021 drivers, exact send instant, arrival stamps, measured on the boards
 - [ ] **Phase 5: obl-core integration and roles skeleton** - One queue to the real `obl-core` node, ports, derived time base, role registry, provisioning, scenario tests
 - [ ] **Phase 6: Storage, record and power** - Signed-block record in flash, overwrite order, battery steps, long-race mode
 - [ ] **Phase 7: Phone link, status and controls** - Pairing, framed pipe, one status on every display, one-button grammar, alerts
 - [ ] **Phase 8: Boat tracker: joining, read-out and crew actions** - Join by phone or on the device, assistance and retirement, record read-out
+- [ ] **Phase 8.1: Own bootloader** - Signed MCUboot on every board, trial and return, recovery, release keys, power cuts during an update
 - [ ] **Phase 9: Updates and service** - Gated update over Bluetooth, self-test, device information, log, radio test, factory reset
 - [ ] **Phase 10: Station, committee, mark and safety boat** - The four remaining devices, with Shore Link, certificates and emergency bearing
 - [ ] **Phase 11: Move to Zephyr 4.6 LTS** - One move to the LTS release, with every result repeated
@@ -81,29 +82,27 @@ Plans:
 
 **Research flag**: Researched on 20 December 2026 (01-RESEARCH.md). Both first-build checks passed on Zephyr 4.4.2: `obl-core` builds as a Zephyr module, and a Kconfig default taken from a devicetree property works; CI repeats them on v4.5.1. `native_sim` runs on Linux only, so the developer PC needs WSL2 or a container.
 
-### Phase 2: Boards, flash map and own bootloader
+### Phase 2: Boards and flash map
 
-**Goal**: Every first board starts through this project's own signed bootloader, has a written flash map, and a device never ends up without a working image
+**Goal**: Every first board starts this firmware over USB, declares its abilities and has a written flash map in which our own bootloader is proven to fit
 **Depends on**: Phase 1
-**Requirements**: BRD-01, BRD-02, BRD-03, BRD-04, BRD-05, BRD-06, BRD-07, BRD-08, UPD-01, UPD-02, UPD-05, UPD-08, UPD-09
+**Requirements**: BRD-01, BRD-02, BRD-03, BRD-04, BRD-05, BRD-06, BRD-07, BRD-08
 **Success Criteria** (what must be TRUE):
 
   1. The Wio Tracker L1 (OLED and e-ink), the T-Beam 1W with LR2021 (also sold as 1W2) and the Wio Tracker L2 Pro each build in CI, those at hand start on the board, and the RAK4631 builds in CI (no board at hand for tests); the boards print their identity and blink an LED; each board declares its abilities and the roles it allows, and a role its hardware cannot carry stops the build
   2. Each board has a written flash map (bootloader, two image slots, settings, record) fixed before the first device is given out, and the map states the space left for records; on the Wio Tracker L1 the second slot lies in the external flash
-  3. A device runs only images signed with the project key; an unsigned image, a wrong signature and an image signed with MCUboot's public test key are refused, and a release build cannot use the test key
-  4. A new image runs on trial and returns to the old one when it does not confirm; power cuts at many random points of an update always leave a working image, and the result is written in `DECISIONS.md`
-  5. A developer recovers a device by holding the button at power-up and loading a signed image by cable, and the one-time procedure that replaces each factory bootloader is written and has been done on one device of each board
+  3. The record, the outbox and the kept RAM already have their final addresses, and MCUboot together with the application has been built once in the final map of the Wio Tracker L1, the smallest board, with both sizes recorded
 
-**Plans**: 5 plans in 4 waves
+**Plans**: 4 plans in 3 waves
 
 Plans:
 
-- [ ] 02-01-PLAN.md — Wio Tracker L1: fixed flash map, own signed MCUboot, image that confirms itself, board abilities (wave 1)
+- [ ] 02-01-PLAN.md — Wio Tracker L1 on its factory bootloader, board abilities, fit check with MCUboot on the computer (wave 1)
 - [ ] 02-02-PLAN.md — T-Beam, e-ink variant and RAK4631; flash maps written down and checked (wave 2)
-- [ ] 02-04-PLAN.md — Recovery by button and cable, release keys, release check, test tools for updates and power cuts (wave 3)
-- [ ] 02-03-PLAN.md — Board definition of the Wio Tracker L2 Pro from the maker's documents (wave 4)
-- [ ] 02-05-PLAN.md — On the boards: bootloader installed, updates, power cuts, recovery (needs a person) (wave 4)
-**Research flag**: Needs research and a hardware spike before planning. MCUboot with a slot in the QSPI chip of the Wio Tracker L1 has no upstream example; replacing the factory bootloader (debug probe or one-time installer); T-Beam pins, power amplifier enable and power chip rails from the schematic; update spike with swap time, power cuts, wrong signature and downgrade.
+- [ ] 02-03-PLAN.md — Board definition of the Wio Tracker L2 Pro from the maker's documents (wave 3)
+- [ ] 02-04-PLAN.md — On the boards: start over USB, LED, console, external flash, module print (needs a person) (wave 3)
+
+**Research flag**: Researched on 25 December 2026 (02-RESEARCH.md).
 
 ### Phase 3: Time base and GNSS
 
@@ -137,7 +136,7 @@ Plans:
   2. The Wio Tracker L1 and the T-Beam 1W exchange HB (2-GFSK, 300 kbit/s) and LoRa (SF7, 250 kHz) packets with the settings of specification v0.7.1 (those of v0.7), in both directions; the RAK4631 builds with the same SX126x driver
   3. On a logic analyser, 1000 sends per board show the mean, spread and worst case of the send instant: within ±5 µs on boards with a time pulse, within ±0.7 ms for tier 3 devices, with synthetic Bluetooth, flash-write and logging load active; the report states what each test level (`native_sim`, board, logic analyser) can show
   4. Every received packet carries a hardware arrival stamp, calibrated per chip, and its error is measured against the ±30 µs rule of the derived time base
-  5. The output power never exceeds the limit of the board and the region, sending stops when a board with a power amplifier overheats, and `DECISIONS.md` holds the results of the five hardware tests of TEST-03 (update with a power cut, holdover, send instant, full power on a low battery, internal flash stall)
+  5. The output power never exceeds the limit of the board and the region, sending stops when a board with a power amplifier overheats, and `DECISIONS.md` holds the results of the five hardware tests of TEST-03 (update with a power cut, open until Phase 8.1; holdover, send instant, full power on a low battery, internal flash stall)
 
 **Plans**: 5 plans in 5 waves
 
@@ -245,10 +244,31 @@ Plans:
 **Research flag**: Standard patterns.
 **UI hint**: yes
 
+### Phase 8.1: Own bootloader
+
+**Goal**: Every board starts through this project's own signed bootloader, and a device never ends up without a working image
+**Depends on**: Phase 8 (moved here from Phase 2 by the owner on 25 December 2026). No device leaves the bench before this phase is done
+**Requirements**: UPD-01, UPD-02, UPD-05, UPD-08, UPD-09
+**Success Criteria** (what must be TRUE):
+
+  1. A device runs only images signed with the project key; an unsigned image, a wrong signature and an image signed with MCUboot's public test key are refused, and a release build cannot use the test key
+  2. A new image runs on trial and returns to the old one when it does not confirm; power cuts at many random points of an update always leave a working image, and the result is written in `DECISIONS.md`
+  3. A developer recovers a device by holding the button at power-up and loading a signed image by cable (Wio Tracker L2 Pro: by the download mode of its chip), and the one-time procedure that replaces each factory bootloader is written and has been done on one device of each board at hand
+
+**Plans**: 3 plans in 3 waves
+
+Plans:
+
+- [ ] 08.1-01-PLAN.md — MCUboot by default on every board, final flash map, trial and confirm (wave 1)
+- [ ] 08.1-02-PLAN.md — Recovery by button and cable, release keys, release check, test tools for updates (wave 2)
+- [ ] 08.1-03-PLAN.md — On the boards: bootloader installed, updates, power cuts, recovery (needs a person) (wave 3)
+
+**Research flag**: Researched on 25 December 2026 (02-RESEARCH.md, sections 4 to 7). The largest open risk is the image swap with a slot in the external flash of the Wio Tracker L1, which has no upstream example; it is seen on a board only here.
+
 ### Phase 9: Updates and service
 
 **Goal**: A crew or a developer can update, inspect and test a device safely, by phone over the air or by cable
-**Depends on**: Phase 8 (`obl-core` part delivered: `obl_node_firmware_update_allowed`)
+**Depends on**: Phase 8.1 (`obl-core` part delivered: `obl_node_firmware_update_allowed`)
 **Requirements**: UPD-03, UPD-06, UPD-07, REC-07, DIAG-01, DIAG-02, DIAG-03, DIAG-04, DIAG-05, DIAG-06
 **Success Criteria** (what must be TRUE):
 
@@ -265,7 +285,7 @@ Plans:
 - [ ] 09-01-PLAN.md — Self-test, device information, kept log, watchdog (wave 1)
 - [ ] 09-02-PLAN.md — Gated update over Bluetooth, confirm, factory reset (wave 2)
 - [ ] 09-03-PLAN.md — Service by cable and radio test (wave 3)
-**Research flag**: Standard patterns (gated MCUmgr transfer over Bluetooth, confirm after self-test). The power-cut test of Phase 2 is repeated through the Bluetooth path.
+**Research flag**: Standard patterns (gated MCUmgr transfer over Bluetooth, confirm after self-test). The power-cut test of Phase 8.1 is repeated through the Bluetooth path.
 
 ### Phase 10: Station, committee, mark and safety boat
 
@@ -312,18 +332,19 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 8.1 → 9 → 10 → 11
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Structure and checks | 8/8 | Complete | 2026-12-21 |
-| 2. Boards, flash map and own bootloader | 0/5 | Planned | - |
+| 2. Boards and flash map | 0/4 | Planned | - |
 | 3. Time base and GNSS | 0/3 | Planned | - |
 | 4. Radio drivers and timing bench | 0/5 | Planned | - |
 | 5. obl-core integration and roles skeleton | 0/4 | Planned | - |
 | 6. Storage, record and power | 0/4 | Planned | - |
 | 7. Phone link, status and controls | 0/5 | Planned | - |
 | 8. Boat tracker: joining, read-out and crew actions | 0/3 | Planned | - |
+| 8.1. Own bootloader | 0/3 | Planned | - |
 | 9. Updates and service | 0/3 | Planned | - |
 | 10. Station, committee, mark and safety boat | 0/5 | Planned | - |
 | 11. Move to Zephyr 4.6 LTS | 0/1 | Planned | - |
