@@ -28,26 +28,30 @@ boards, are final already.
 ## Room for the track record
 
 At one position per second a position takes about 26 bytes, measured by
-`obl-core` on recorded tracks. At low rates that figure is too low, because every
-minute has its own signed block with about 170 bytes besides the positions. So
-plan with `obl_log_capacity`, which counts them.
+`obl-core` on recorded tracks. Hours at low rates come from `obl_log_capacity`,
+which also counts the signed blocks around the positions.
 
 Every position that a boat sends as her own is recorded, whatever the rate of
 the race, and none is stored twice. A further one is recorded only when the last
-is as old as the step of the race. With HB every 4 seconds and LoRa tracks these
-are 15 to 20 positions a minute at a step of 5 seconds, and `obl-core` calculates
-510 to 610 bytes a minute from 24 recorded tracks:
+is as old as the step of the race.
 
-| Board | Record | At 1 every second | Race with a step of 5 seconds |
-|---|---|---|---|
-| Wio Tracker L1 | 1384 KiB | about 15 hours | 39 to 46 hours |
-| Boards with 16 MB | 5760 KiB | about 63 hours | 161 to 193 hours |
+When the race committee has set a rate, the record takes a short form on the
+open course: time and position of every recorded fix, every other field once a
+minute, one signed block for ten minutes. Around the start, near marks and lines
+and while the device does not know the course, every field is recorded.
 
-- The figures are calculated, not seen on a device. They hold for the open
-  course, without the extra positions around the start and near marks.
-- Five days without a break need 120 hours. The boards with 16 MB hold them at a
-  step of 5 seconds. The Wio Tracker L1 does not with the present format of the
-  record; a more compact one for the open course is under discussion.
+| Board | Record | At 1 every second, every field | Long race, step 5 s | Long race, step 10 s |
+|---|---|---|---|---|
+| Wio Tracker L1 | 1384 KiB | about 15 hours | 126 to 148 hours | 127 to 184 hours |
+| Boards with 16 MB | 5760 KiB | about 63 hours | more than 500 hours | more than 500 hours |
+
+- The figures of the Wio Tracker L1 for the long race were measured by
+  `obl-core` with its record writer on 24 recorded tracks, not on a device. Those of
+  the boards with 16 MB follow from them by the size of the memory.
+- They hold for the open course. Starts and marks take about 3 percent.
+- Five days without a break need 120 hours. Every board holds them. On the Wio
+  Tracker L1 the lowest case leaves about 2 hours, and the memory has to be free
+  before the start, or its content held by a phone or a server.
 - The race committee sets two rates: one for the open course, and one for the
   start, the marks and the time when the device does not know the course.
 
