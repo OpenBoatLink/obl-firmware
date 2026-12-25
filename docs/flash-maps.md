@@ -31,19 +31,26 @@ The planning figure is 26 bytes for one position. It was measured by `obl-core`
 on recorded tracks at about one position per second. No figure exists yet for
 5 positions per second.
 
-| Board | Record | Positions | At 1 every second | At 1 every 5 seconds |
-|---|---|---|---|---|
-| Wio Tracker L1 | 1384 KiB | about 54 000 | 15 hours | 75 hours |
-| Boards with 16 MB | 5760 KiB | about 226 000 | 63 hours | 315 hours |
+Every position that a boat sends as her own is recorded, whatever the rate of
+the race. That takes more memory than the rate itself: `obl-core` counts 900
+positions in an hour for HB on the open course, and 300 for LoRa tracks sent
+once a minute.
 
-- Five race days of 8 hours fit on every board at 1 position every 5 seconds,
-  with room for more detail near the marks.
-- Five days without a break need 120 hours. The 16 MB boards hold them at 1
-  every 5 seconds. The Wio Tracker L1 does not: it would need 1 about every 8
-  seconds, or a phone or station that collects the record on the way.
-- Every position that was sent by radio is recorded as well, whatever the rate.
-- The race committee sets the rate of a race. Around the start, near marks and
-  while the device does not know the course, every position is recorded.
+Hours until the record is full, on the open course:
+
+| Board | Record | Positions | 1 every 5 s, HB and LoRa | 1 every 5 s, HB only | 1 every 5 s, LoRa only | 1 every 10 s, HB and LoRa |
+|---|---|---|---|---|---|---|
+| Wio Tracker L1 | 1384 KiB | about 54 000 | 28 | 34 | 53 | 35 |
+| Boards with 16 MB | 5760 KiB | about 226 000 | 118 | 140 | 222 | 145 |
+
+- The figures are cautious: a position that serves two purposes is counted
+  twice. They leave out the extra positions around the start and near marks.
+- Five days without a break need 120 hours. The boards with 16 MB come close at
+  1 every 5 seconds and have room at 1 every 10 seconds. The Wio Tracker L1 does
+  not hold them in any of these cases: a phone or a station has to collect the
+  record on the way.
+- The race committee sets two rates: one for the open course, and one for the
+  start, the marks and the time when the device does not know the course.
 
 The boards with 16 MB have `outbox_partition` for what a committee node still
 has to pass on. The Wio Tracker L1 has none. Its committee role uses

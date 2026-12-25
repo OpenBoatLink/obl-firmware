@@ -42,7 +42,7 @@ completed: 2026-12-25
 
 ## Decided on the same day
 
-A race of five days records one fix every 5 s and one per second near a mark (DECISIONS "Record memory"). `docs/flash-maps.md` gives the hours: 75 on the Wio Tracker L1, 315 on the 16 MB boards. So a race of five days without a break does not fit on the Wio Tracker L1 at that rate.
+A race of five days records one fix every 5 s and one per second near a mark (DECISIONS "Record memory"). `docs/flash-maps.md` gives the hours (these figures left out the positions sent by radio and were corrected later the same day). A race of five days without a break does not fit on the Wio Tracker L1 at that rate.
 
 ## Not shown
 
