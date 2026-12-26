@@ -136,6 +136,7 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
   - *Waits for `obl-core`* for how a phone is accepted (NODE-08).
 - [ ] **LINK-02**: One phone controls the device at a time, through one framed pipe with fragmentation, flow control and resume; the firmware carries what `obl-core` and `obl-shore` define and does not look inside
 - [ ] **LINK-03**: The device keeps working when the link is lost and reconnects without losing state
+- [ ] **LINK-04**: An accepted phone gets the position of the device about once a second, so that an app can use it in place of its own GPS; heading, speed and course only when the display settings of the event permit them
 
 ### Committee node
 
@@ -310,6 +311,7 @@ Created with the roadmap on 20 December 2026. Hardware measurement requirements 
 | LINK-01 | Phase 7 | Pending |
 | LINK-02 | Phase 7 | Pending |
 | LINK-03 | Phase 7 | Pending |
+| LINK-04 | Phase 7 | Pending |
 | CMT-01 | Phase 10 | Pending |
 | CMT-02 | Phase 10 | Pending |
 | CMT-03 | Phase 10 | Pending |
@@ -339,8 +341,8 @@ Created with the roadmap on 20 December 2026. Hardware measurement requirements 
 
 **Coverage:**
 
-- v1 requirements: 106 total
-- Mapped to phases: 106
+- v1 requirements: 107 total
+- Mapped to phases: 107
 - Unmapped: 0
 
 ---

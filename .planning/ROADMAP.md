@@ -10,7 +10,7 @@ Phase 1 builds the structure and the automatic checks, so that all later code is
 
 Inside a phase, interfaces and simulation come first and need no board; measurements on the boards come last. Phase 5 needs only the first plans of Phases 3 and 4, so it can run beside their measurements. Those first plans (03-01, 04-01) need no board of Phase 2 either. The pin of `obl-core` moves in 03-01, since the first pinned commit has an empty time base.
 
-Twelve phases (Phase 8.1 included) carry 106 requirements and five kinds of device. This is more than the usual size for standard granularity, because the scope is the full set of devices (decided 20 December 2026).
+Twelve phases (Phase 8.1 included) carry 107 requirements and five kinds of device. This is more than the usual size for standard granularity, because the scope is the full set of devices (decided 20 December 2026).
 
 ### Hardware bench
 
@@ -200,7 +200,7 @@ Plans:
 
 **Goal**: A crew pairs a phone, sees the same status on the screen, the LEDs and the phone, and operates the device with one button
 **Depends on**: Phase 6 (`obl-core` parts delivered: pairing NODE-08, display settings SVC-01)
-**Requirements**: LINK-01, LINK-02, LINK-03, UI-01, UI-02, UI-03, UI-04, UI-05, UI-06, UI-07, UI-08, ROLE-01, ROLE-03, JOIN-01, CMT-07
+**Requirements**: LINK-01, LINK-02, LINK-03, LINK-04, UI-01, UI-02, UI-03, UI-04, UI-05, UI-06, UI-07, UI-08, ROLE-01, ROLE-03, JOIN-01, CMT-07
 **Success Criteria** (what must be TRUE):
 
   1. A crew opens a pairing window with the button, bonded phones are listed and can be removed, and the link is encrypted; one phone controls the device at a time through one framed pipe with fragmentation, flow control and resume; after a lost link the device keeps tracking and reconnects without losing state, and the 1000-send test stays inside its limits with the link active
@@ -216,7 +216,7 @@ Plans:
 - [ ] 07-01-PLAN.md — Framed pipe, one session, resume by record number, test tool (wave 1)
 - [ ] 07-02-PLAN.md — Controls and the one status record, LEDs, buzzer, alerts (wave 2)
 - [ ] 07-03-PLAN.md — Screens, QR code, menu, role choice (wave 3)
-- [ ] 07-04-PLAN.md — Pairing, key proof, accepted phones, Bluetooth on the ESP32-S3 (wave 4)
+- [ ] 07-04-PLAN.md — Pairing, key proof, accepted phones, live position, Bluetooth on the ESP32-S3 (wave 4)
 - [ ] 07-05-PLAN.md — With real phones: throughput and send timing with the link active (needs a person) (wave 5)
 **Research flag**: Needs research and a hardware spike before planning. Throughput with one iPhone and two Android phones in the foreground and the background; L2CAP channel against GATT; Bluetooth blob build step and licence on the ESP32-S3; QR code readability on the 128 x 64 OLED. The spike needs a phone-side test tool (the phone app is another project).
 **UI hint**: yes

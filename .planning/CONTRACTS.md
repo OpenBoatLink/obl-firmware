@@ -52,7 +52,7 @@ Written on 25 December 2026, so that the plans of Phases 2 to 10 fit together. `
 
 Kconfig symbols start with `CONFIG_OBLFW_`, devicetree compatibles with `obl,`, public C names with `oblfw_`. Role symbols are `CONFIG_OBLFW_ROLE_BOAT`, `_COMMITTEE`, `_STATION`, `_MARK`, `_SAFETY`.
 
-Frame channels: 07-01 owns the list; channel 2 is the record read-out (08-03), channel 16 the outbox. Control operations: 1 to 19 Phase 7, 20 to 39 Phase 8, 40 to 59 Phase 9 (40 factory reset, 41 information, 42 log, 43 update command), from 60 Phase 10.
+Frame channels: 07-01 owns the list; channel 2 is the record read-out (08-03), channel 5 the live position (07-04), channel 16 the outbox. Control operations: 1 to 19 Phase 7, 20 to 39 Phase 8, 40 to 59 Phase 9 (40 factory reset, 41 information, 42 log, 43 update command), from 60 Phase 10.
 
 Board targets: `wio_tracker_l1/nrf52840/obl` (e-ink `wio_tracker_l1/nrf52840/obl_eink`), `rak4631/nrf52840`, `t_beam_1w/esp32s3/procpu`, `wio_tracker_l2/esp32s3/procpu` (L2 and L2 Pro, boat role only until a time pulse is found). The plain name of the Wio Tracker L1 has the maker's flash map and cannot build our application. Boards are built with `--sysbuild`, so that build paths stay the same when our bootloader comes. Up to Phase 8 this builds no bootloader and needs no key: the boards keep their factory bootloader (ESP32-S3: direct start) and are flashed over USB (docs/flashing.md). From Phase 8.1 on every `--sysbuild` build needs `OBLFW_SIGNING_KEY`, a key outside the repository. The record, the outbox and the kept RAM have their final addresses from Phase 2 on; settings and identity move once, in Phase 8.1. `tools/footprint/measure.py` needs `--log` and `--board`.
 
