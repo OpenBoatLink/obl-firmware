@@ -48,6 +48,8 @@
 		zephyr,shell-uart = &usb_serial;
 		zephyr,flash = &flash0;
 		zephyr,code-partition = &slot0_partition;
+		obl,gnss = &gnss;
+		obl,hwtime = &obl_hwtime;
 		/* No zephyr,display: the controller of the screen is not confirmed. */
 	};
 
@@ -72,6 +74,16 @@
 			label = "User button";
 			zephyr,code = <INPUT_KEY_0>;
 		};
+	};
+
+	/* The three parts stay disabled, so that no other driver takes them. */
+	obl_hwtime: obl-hwtime {
+		compatible = "obl,hwtime-esp32s3";
+		capture-unit = <&mcpwm0>;
+		tx-timer = <&timer2>;
+		aux-timer = <&timer3>;
+		/* DIO1 of the radio. No pps-gpios, see obl_board. */
+		radio-gpios = <&gpio0 9 GPIO_ACTIVE_HIGH>;
 	};
 
 	obl_board: obl-board {
@@ -99,6 +111,11 @@
 	status = "okay";
 };
 
+/* Enabled in the chip file; obl_hwtime uses it. */
+&timer3 {
+	status = "disabled";
+};
+
 &usb_serial {
 	status = "okay";
 };
@@ -124,9 +141,9 @@
 	pinctrl-names = "default";
 
 	/* Quectel L76K. */
-	gnss: gnss-nmea-generic {
-		compatible = "gnss-nmea-generic";
-		status = "okay";
+	gnss: gnss {
+		compatible = "obl,gnss-l76k";
+		status = "disabled";
 	};
 };
 

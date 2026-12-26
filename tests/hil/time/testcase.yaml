@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# For boards only. A person or a script gives the commands, so CI only builds it.
+common:
+  sysbuild: true
+  build_only: true
+  tags: time
+tests:
+  oblfw.hil.time:
+    platform_allow:
+      - wio_tracker_l1/nrf52840/obl
+      - wio_tracker_l1/nrf52840/obl_eink
+      - t_beam_1w/esp32s3/procpu
+      - wio_tracker_l2/esp32s3/procpu
+  # The time pulse comes from the test pin, from a second board with "gen start".
+  oblfw.hil.time.pulse_on_test_pin:
+    platform_allow:
+      - wio_tracker_l1/nrf52840/obl
+    extra_args: EXTRA_DTC_OVERLAY_FILE="pulse_on_test_pin.overlay"

@@ -42,6 +42,8 @@
 		zephyr,flash = &flash0;
 		zephyr,code-partition = &slot0_partition;
 		zephyr,display = &oled;
+		obl,gnss = &gnss;
+		obl,hwtime = &obl_hwtime;
 	};
 
 	leds {
@@ -98,6 +100,18 @@
 
 	/* The board has no power management chip and no fuel gauge. */
 
+	/* The three parts stay disabled, so that no other driver takes them. */
+	obl_hwtime: obl-hwtime {
+		compatible = "obl,hwtime-esp32s3";
+		capture-unit = <&mcpwm0>;
+		tx-timer = <&timer2>;
+		aux-timer = <&timer3>;
+		/* The time pulse of the receiver, behind a diode. */
+		pps-gpios = <&gpio0 7 GPIO_ACTIVE_HIGH>;
+		/* DIO10 of the radio. */
+		radio-gpios = <&gpio0 1 GPIO_ACTIVE_HIGH>;
+	};
+
 	obl_board: obl-board {
 		compatible = "obl,board";
 		board-name = "T-Beam 1W";
@@ -106,9 +120,6 @@
 		role-station;
 		role-mark;
 		role-safety;
-		/* The time pulse of the receiver, behind a diode: the level at
-		 * the pin is to check on the board. */
-		pps-gpios = <&gpio0 7 GPIO_ACTIVE_HIGH>;
 		power-amplifier;
 	};
 };
@@ -127,6 +138,11 @@
 
 &wdt0 {
 	status = "okay";
+};
+
+/* Enabled in the chip file; obl_hwtime uses it. */
+&timer3 {
+	status = "disabled";
 };
 
 &usb_serial {
@@ -192,11 +208,11 @@
 	pinctrl-0 = <&uart1_default>;
 	pinctrl-names = "default";
 
-	/* Quectel L76K. Its wake-up input is on GPIO 16; its supply cannot be
-	 * switched off. */
-	gnss: gnss-nmea-generic {
-		compatible = "gnss-nmea-generic";
+	/* Quectel L76K. Its supply cannot be switched off. */
+	gnss: gnss {
+		compatible = "obl,gnss-l76k";
 		status = "okay";
+		wakeup-gpios = <&gpio0 16 GPIO_ACTIVE_HIGH>;
 	};
 };
 

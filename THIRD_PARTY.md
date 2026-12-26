@@ -32,8 +32,13 @@ recalled. The modules are fetched by
   read. The module also describes binary blobs for one other chip family
   (nRF54H20) under a Nordic licence that restricts use to Nordic chips. Those
   blobs are not fetched in Phase 1 and are not listed as a part.
-- `hal_espressif`: Apache-2.0 for the source and the blob licence text. Binary
-  blobs are not fetched in Phase 1 (no `west blobs fetch`).
+- `hal_espressif`: Apache-2.0 for the source and the blob licence text. The
+  application uses no binary blob yet. The bench program `tests/hil/time` needs
+  them on the ESP32-S3 for Bluetooth: `west blobs fetch hal_espressif` gets the
+  files that the pinned module lists with their checksums, under the same
+  licence. Zephyr wants all of them; the image links those of the ESP32-S3
+  (`btdm_app`, `btbb`, `phy`, `coexist`, `core`, `net80211`, `espnow`, `pp`).
+  They are never committed.
 - `hal_xtensa`: the `LICENSE` file is a permissive MIT-style grant by the
   copyright holders named in it.
 - `picolibc`: the hosting service reports "other" because the repository joins

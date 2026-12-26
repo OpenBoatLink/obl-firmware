@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 03
 current_phase_name: Time base and GNSS
 status: executing
-stopped_at: Plan 03-01 done, next 03-02
+stopped_at: Plan 03-02 done, next 03-03
 last_updated: "2026-12-26T12:00:00.000Z"
 last_activity: 2026-12-26
-last_activity_desc: Plan 03-01 done
+last_activity_desc: Plan 03-02 done
 state_head: dda3a7a31dbdf60e1d0d25170cccf5e9833beee6
 progress:
   total_phases: 12
   completed_phases: 1
   total_plans: 48
-  completed_plans: 13
+  completed_plans: 14
 ---
 
 # Project State
@@ -28,11 +28,11 @@ See: .planning/PROJECT.md (updated 2026-12-20); names and calls shared by the ph
 ## Current Position
 
 Phase: 03 (Time base and GNSS) — EXECUTING
-Plan: 1 of 3 done, on native_sim, with obl-core pinned at 708f5b2; Phase 2 open: L2 Pro on hardware (BRD-07)
+Plan: 2 of 3 done; the drivers for both chips and the receiver build but have not run on a board (03-03); Phase 2 open: L2 Pro on hardware (BRD-07)
 Status: Phase 1 complete (CI green on 21 December 2026); Phases 2 to 11 planned, plan 02-01 done: first image runs on a Wio Tracker L1; plan 02-02 done: T-Beam, e-ink variant and RAK4631 build, flash maps written and checked; plan 02-03 done: the Wio Tracker L2 builds from the maker's documents
-Last activity: 2026-12-26 — Plan 03-01 done, the time path works in the PC simulation
+Last activity: 2026-12-26 — Plan 03-02 done, drivers for clock and receiver and the bench program build
 
-Progress: [███░░░░░░░] 27% (13 of 48 plans)
+Progress: [███░░░░░░░] 29% (14 of 48 plans)
 
 ## Performance Metrics
 

@@ -7,3 +7,10 @@ description: |
 compatible: "obl,hwtime-sim"
 
 include: base.yaml
+
+properties:
+  pps-gpios:
+    type: phandle-array
+    description: |
+      Says that the simulated board has a time pulse. The simulated receiver
+      gives the edges, no pin is read.

@@ -101,15 +101,18 @@ hand. Change a purpose in `layout.toml` and run `python tools/lint/gen_architect
 | `app/boards` | One overlay per board that Zephyr defines and OBL does not change: what OBL does with that board. |
 | `app/src` | Source of the application. |
 | `boards/lilygo/t_beam_1w` | The T-Beam 1W board with LR2021 (also sold as 1W2), ESP32-S3: pins, supplies, roles. |
-| `boards/seeed/wio_tracker_l1` | Variants of Zephyr's own Wio Tracker L1: flash map, time pulse wire, roles. |
+| `boards/seeed/wio_tracker_l1` | Variants of Zephyr's own Wio Tracker L1: flash map, clock, time pulse wire, receiver, roles. |
 | `boards/seeed/wio_tracker_l2` | The Wio Tracker L2 and L2 Pro board, ESP32-S3 with SX1262: pins from the maker's documents, boat role only. |
 | `docs` | Hand-written architecture text with the generated folder table. |
 | `drivers` | Hardware drivers, one folder per kind. |
 | `drivers/gnss` | Build files of the receiver drivers. |
 | `drivers/gnss/common` | The calls of gnss.h, the same for every receiver driver. |
+| `drivers/gnss/l76k` | The L76K receiver: finds it, sets it up at every start and again after a silence. |
 | `drivers/gnss/sim` | Simulated receiver with time pulse, faults and track replay, for tests. |
 | `drivers/hwtime` | Build files of the clock drivers. |
 | `drivers/hwtime/common` | The calls of hwtime.h, the same for every clock driver. |
+| `drivers/hwtime/esp32s3` | Clock of the ESP32-S3: the capture unit for edges and two timers for actions. |
+| `drivers/hwtime/nrf` | Clock of the nRF52840: a timer that stores edges and sets pins without the processor. |
 | `drivers/hwtime/sim` | Simulated clock with a rate error, for tests. |
 | `drivers/hwtime/soft` | Clock from the kernel time and pin interrupts, for boards without a time pulse. |
 | `dts/bindings` | OBL devicetree bindings and the vendor prefix list. |
@@ -118,6 +121,8 @@ hand. Change a purpose in `layout.toml` and run `python tools/lint/gen_architect
 | `dts/bindings/time` | Bindings of the clocks. |
 | `dts/oblfw` | Flash maps and the RAM that survives a reset, one file per chip and layout. |
 | `include/oblfw` | Public headers, one per component; the only headers other folders may include. |
+| `lib` | Build files of the plain C parts, which know nothing of Zephyr. |
+| `lib/tick64` | The 64-bit value of a 32-bit hardware counter. |
 | `subsys` | Services and glue, one folder per component. |
 | `subsys/bus` | The one event queue from the services to the engine, and the order of its events. |
 | `subsys/caps` | What the board can do, which roles it may play, and the versions of the image. |
@@ -130,10 +135,17 @@ hand. Change a purpose in `layout.toml` and run `python tools/lint/gen_architect
 | `tests/contract/hwtime` | Test that every clock driver passes, with one fixture for each. |
 | `tests/contract/hwtime/src` | Source of that test and its fixtures. |
 | `tests/data/tracks` | Synthetic tracks for the simulated receiver; recorded tracks are never committed. |
+| `tests/hil/time` | Bench program for the clock and the receiver of a board, with commands on the USB console. |
+| `tests/hil/time/boards` | Test pins and settings of that program per board. |
+| `tests/hil/time/src` | Source of that program. |
 | `tests/layout` | Shared helpers and guards of the tests that prove the layout check. |
 | `tests/layout/rules` | One test file per layout rule, each showing that the rule fires. |
+| `tests/unit/drivers/gnss_l76k` | Test of the L76K driver against a model of the receiver. |
+| `tests/unit/drivers/gnss_l76k/src` | Source of that test and the model. |
 | `tests/unit/drivers/gnss_sim` | Test of the replay of a track by the simulated receiver. |
 | `tests/unit/drivers/gnss_sim/src` | Source of that test. |
+| `tests/unit/lib/tick64` | Test of the 64-bit counter value. |
+| `tests/unit/lib/tick64/src` | Source of that test. |
 | `tests/unit/subsys/bus` | Test of the order of the events. |
 | `tests/unit/subsys/bus/src` | Source of that test. |
 | `tests/unit/subsys/caps` | Test of the board abilities, with the overlays of boards that must not build. |

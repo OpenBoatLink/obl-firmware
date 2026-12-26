@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Clock of an ESP32-S3: the capture timer of an MCPWM unit at 80 MHz, which
+  stores the time of an edge in hardware. It has no alarm, so two general
+  purpose timers carry out the actions. The nodes of the three parts stay
+  disabled, so that no other driver takes them.
+
+compatible: "obl,hwtime-esp32s3"
+
+include: base.yaml
+
+properties:
+  capture-unit:
+    type: phandle
+    required: true
+    description: The MCPWM unit (mcpwm0 or mcpwm1), used for nothing else.
+
+  tx-timer:
+    type: phandle
+    required: true
+    description: The timer of the send instant (timer0 to timer3).
+
+  aux-timer:
+    type: phandle
+    required: true
+    description: The timer of the second action, another one than tx-timer.
+
+  pps-gpios:
+    type: phandle-array
+    description: Pin that carries the time pulse of the positioning receiver.
+
+  radio-gpios:
+    type: phandle-array
+    description: Interrupt pin of the radio.

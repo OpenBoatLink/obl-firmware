@@ -9,7 +9,18 @@ menuconfig OBLFW_HWTIME
 
 if OBLFW_HWTIME
 
+rsource "esp32s3/Kconfig"
+rsource "nrf/Kconfig"
 rsource "sim/Kconfig"
 rsource "soft/Kconfig"
+
+config OBLFW_HWTIME_SPIN_US
+	int "Microseconds by which a timed function starts early"
+	default 5
+	range 1 50
+	depends on OBLFW_HWTIME_NRF || OBLFW_HWTIME_ESP32S3
+	help
+	  The interrupt of a timed function comes this much early and then waits
+	  for the exact time. It has to cover the delay of an interrupt.
 
 endif

@@ -77,7 +77,7 @@ purpose = "Flash maps and the RAM that survives a reset, one file per chip and l
 
 [[folder]]
 path = "boards/seeed/wio_tracker_l1"
-purpose = "Variants of Zephyr's own Wio Tracker L1: flash map, time pulse wire, roles."
+purpose = "Variants of Zephyr's own Wio Tracker L1: flash map, clock, time pulse wire, receiver, roles."
 
 [[folder]]
 path = "boards/seeed/wio_tracker_l2"
@@ -96,6 +96,14 @@ path = "subsys/caps"
 purpose = "What the board can do, which roles it may play, and the versions of the image."
 
 [[folder]]
+path = "lib"
+purpose = "Build files of the plain C parts, which know nothing of Zephyr."
+
+[[folder]]
+path = "lib/tick64"
+purpose = "The 64-bit value of a 32-bit hardware counter."
+
+[[folder]]
 path = "drivers"
 purpose = "Hardware drivers, one folder per kind."
 
@@ -112,6 +120,14 @@ path = "drivers/hwtime/common"
 purpose = "The calls of hwtime.h, the same for every clock driver."
 
 [[folder]]
+path = "drivers/hwtime/nrf"
+purpose = "Clock of the nRF52840: a timer that stores edges and sets pins without the processor."
+
+[[folder]]
+path = "drivers/hwtime/esp32s3"
+purpose = "Clock of the ESP32-S3: the capture unit for edges and two timers for actions."
+
+[[folder]]
 path = "drivers/hwtime/sim"
 purpose = "Simulated clock with a rate error, for tests."
 
@@ -126,6 +142,10 @@ purpose = "Build files of the receiver drivers."
 [[folder]]
 path = "drivers/gnss/common"
 purpose = "The calls of gnss.h, the same for every receiver driver."
+
+[[folder]]
+path = "drivers/gnss/l76k"
+purpose = "The L76K receiver: finds it, sets it up at every start and again after a silence."
 
 [[folder]]
 path = "drivers/gnss/sim"
@@ -170,6 +190,34 @@ purpose = "Test of the replay of a track by the simulated receiver."
 [[folder]]
 path = "tests/unit/drivers/gnss_sim/src"
 purpose = "Source of that test."
+
+[[folder]]
+path = "tests/unit/drivers/gnss_l76k"
+purpose = "Test of the L76K driver against a model of the receiver."
+
+[[folder]]
+path = "tests/unit/drivers/gnss_l76k/src"
+purpose = "Source of that test and the model."
+
+[[folder]]
+path = "tests/unit/lib/tick64"
+purpose = "Test of the 64-bit counter value."
+
+[[folder]]
+path = "tests/unit/lib/tick64/src"
+purpose = "Source of that test."
+
+[[folder]]
+path = "tests/hil/time"
+purpose = "Bench program for the clock and the receiver of a board, with commands on the USB console."
+
+[[folder]]
+path = "tests/hil/time/boards"
+purpose = "Test pins and settings of that program per board."
+
+[[folder]]
+path = "tests/hil/time/src"
+purpose = "Source of that program."
 
 [[folder]]
 path = "tests/contract/hwtime"
@@ -379,12 +427,33 @@ obl_core_reason = "It reports the version of obl-core, and from Phase 5 on the r
 share_with = []
 
 [[component]]
+name = "tick64"
+path = "lib/tick64"
+level = 0
+kind = "plain"
+public_header = "tick64.h"
+may_include = []
+allow_obl_core = false
+share_with = []
+
+[[component]]
 name = "hwtime"
 path = "drivers/hwtime"
 level = 1
 kind = "driver"
 public_header = "hwtime.h"
-may_include = []
+may_include = ["tick64"]
+allow_obl_core = false
+share_with = []
+
+# Its own header holds check values for test programs only.
+[[component]]
+name = "hwtime_esp32s3"
+path = "drivers/hwtime/esp32s3"
+level = 1
+kind = "driver"
+public_header = "hwtime_esp32s3.h"
+may_include = ["hwtime", "tick64"]
 allow_obl_core = false
 share_with = []
 
@@ -405,6 +474,17 @@ level = 1
 kind = "driver"
 public_header = "gnss.h"
 may_include = []
+allow_obl_core = false
+share_with = []
+
+# Its own header holds what only this receiver can do, for test programs only.
+[[component]]
+name = "gnss_l76k"
+path = "drivers/gnss/l76k"
+level = 1
+kind = "driver"
+public_header = "gnss_l76k.h"
+may_include = ["gnss"]
 allow_obl_core = false
 share_with = []
 

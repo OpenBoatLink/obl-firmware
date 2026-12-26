@@ -15,12 +15,6 @@ properties:
     required: true
     description: Name of the board for people, printed at start.
 
-  pps-gpios:
-    type: phandle-array
-    description: |
-      Pin that carries the time pulse of the positioning receiver. Absent on a
-      board without a time pulse, which can then play the boat role only.
-
   power-amplifier:
     type: boolean
     description: The board has a power amplifier behind the radio chip.

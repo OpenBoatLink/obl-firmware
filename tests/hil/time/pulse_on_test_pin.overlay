@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Wio Tracker L1: the time pulse comes from the test input instead of the receiver. */
+&obl_hwtime {
+	pps-gpios = <&gpio1 12 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
+	/delete-property/ radio-gpios;
+};

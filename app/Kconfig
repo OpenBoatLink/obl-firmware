@@ -19,4 +19,14 @@ config OBLFW_USB_TOUCH
 	  A computer that opens the USB port at 1200 baud asks for new firmware.
 	  Only for boards that keep their factory bootloader.
 
+DT_CHOSEN_OBL_GNSS := obl,gnss
+DT_CHOSEN_OBL_HWTIME := obl,hwtime
+
+# The clock and the time path run on every board whose devicetree names the parts.
+configdefault OBLFW_HWTIME
+	default y if $(dt_chosen_enabled,$(DT_CHOSEN_OBL_HWTIME))
+
+configdefault OBLFW_GNSS_FEED
+	default y if $(dt_chosen_enabled,$(DT_CHOSEN_OBL_HWTIME)) && $(dt_chosen_enabled,$(DT_CHOSEN_OBL_GNSS))
+
 source "Kconfig.zephyr"

@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config OBLFW_TICK64
+	bool "64-bit value of a 32-bit counter"
+	help
+	  Selected by the clock drivers that need it.

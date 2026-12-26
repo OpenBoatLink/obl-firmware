@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Clock of an nRF52 chip: a timer at 16 MHz from the crystal. An edge on a pin
+  is stored by the hardware, and a pin or a task of the hardware is set at the
+  given time without the processor.
+
+compatible: "obl,hwtime-nrf"
+
+include: base.yaml
+
+properties:
+  timer:
+    type: phandle
+    required: true
+    description: |
+      A timer with 32 bits and six compare registers (timer3 or timer4). Its own
+      node stays disabled. The Bluetooth controller uses timer0 and timer1.
+
+  pps-gpios:
+    type: phandle-array
+    description: Pin that carries the time pulse of the positioning receiver.
+
+  radio-gpios:
+    type: phandle-array
+    description: Interrupt pin of the radio.

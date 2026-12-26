@@ -17,6 +17,15 @@
 		obl-usb = &sim_usb;
 	};
 
+	chosen {
+		obl,hwtime = &sim_clock;
+	};
+
+	sim_clock: sim-clock {
+		compatible = "obl,hwtime-sim";
+		pps-gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>;
+	};
+
 	sim_radio: sim-radio {
 	};
 
@@ -29,7 +38,6 @@
 	obl_board: obl-board {
 		compatible = "obl,board";
 		board-name = "PC simulation";
-		pps-gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>;
 		role-boat;
 		role-committee;
 		role-station;

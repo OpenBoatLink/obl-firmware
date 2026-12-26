@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config OBLFW_HWTIME_ESP32S3
+	bool "Clock from the capture unit of the ESP32-S3 (obl,hwtime-esp32s3)"
+	default y
+	depends on DT_HAS_OBL_HWTIME_ESP32S3_ENABLED
+	depends on !MCUBOOT
+	select CLOCK_CONTROL
+	select OBLFW_TICK64
+	help
+	  One capture unit (MCPWM) for the clock and the edges, and two general
+	  purpose timers for the actions. Power management stays off: it changes
+	  the clock that all of them count.

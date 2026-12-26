@@ -9,6 +9,7 @@ menuconfig OBLFW_GNSS
 
 if OBLFW_GNSS
 
+rsource "l76k/Kconfig"
 rsource "sim/Kconfig"
 
 endif

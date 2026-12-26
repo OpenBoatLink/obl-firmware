@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config OBLFW_HWTIME_NRF
+	bool "Clock from a timer of an nRF52 chip (obl,hwtime-nrf)"
+	default y
+	depends on DT_HAS_OBL_HWTIME_NRF_ENABLED
+	depends on !MCUBOOT
+	select CLOCK_CONTROL
+	select NRFX_GPPI
+	select OBLFW_TICK64
+	help
+	  The crystal of the chip runs all the time while this driver is in use.

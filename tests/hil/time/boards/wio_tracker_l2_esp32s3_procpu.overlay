@@ -1,0 +1,27 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The two pins of the Grove connector: GPIO 13 is the output, GPIO 14 the input. */
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+/* The input takes the place of the radio, which this program does not use. */
+&obl_hwtime {
+	radio-gpios = <&gpio0 14 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
+};
+
+/ {
+	zephyr,user {
+		out-gpios = <&gpio0 13 GPIO_ACTIVE_HIGH>;
+		/* Pins without a known use, where a time pulse may be: 44 and 45. */
+		scan-gpios = <&gpio0 14 GPIO_ACTIVE_HIGH>,
+			     <&gpio1 12 GPIO_ACTIVE_HIGH>,
+			     <&gpio1 13 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+&esp32_bt_hci {
+	status = "okay";
+};
+
+/* Random numbers for the Bluetooth host. */
+&trng0 {
+	status = "okay";
+};

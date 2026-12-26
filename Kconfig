@@ -3,6 +3,7 @@
 # Module entry: the settings of the OBL components, all off by default.
 menu "OBL firmware"
 
+rsource "lib/Kconfig"
 rsource "drivers/Kconfig"
 rsource "subsys/Kconfig"
 

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Quectel L76K positioning receiver on a serial port. The driver finds the speed
+  of the port by itself and raises it to 115200; current-speed of the port is
+  the speed to try first. docs/timing.md names the maker's document.
+
+compatible: "obl,gnss-l76k"
+
+include: uart-device.yaml
+
+properties:
+  wakeup-gpios:
+    type: phandle-array
+    description: |
+      Wake-up input of the receiver, active when the receiver has to run.
+      Without it the receiver cannot be put to sleep.

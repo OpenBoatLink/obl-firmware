@@ -4,6 +4,7 @@
 
 / {
 	chosen {
+		obl,hwtime = &clock;
 		zephyr,bt-hci = &part;
 		zephyr,display = &part;
 	};
@@ -19,6 +20,11 @@
 	part: part {
 	};
 
+	clock: clock {
+		compatible = "obl,hwtime-sim";
+		pps-gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>;
+	};
+
 	psram0: psram0 {
 		compatible = "espressif,esp32-psram";
 		size = <0x800000>;
@@ -32,7 +38,6 @@
 		role-station;
 		role-mark;
 		role-safety;
-		pps-gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>;
 		power-amplifier;
 	};
 };

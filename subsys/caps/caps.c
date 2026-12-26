@@ -32,9 +32,7 @@ BUILD_ASSERT(DT_NODE_EXISTS(BOARD_NODE),
 
 #define HAS_ALIAS(name) DT_NODE_EXISTS(DT_ALIAS(name))
 
-/* The pulse pin moves to the node of chosen obl,hwtime when the time driver exists. */
-#define HAS_PULSE                                                                                  \
-	(DT_NODE_HAS_PROP(BOARD_NODE, pps_gpios) || DT_NODE_HAS_PROP(DT_CHOSEN(obl_hwtime), pps_gpios))
+#define HAS_PULSE     DT_NODE_HAS_PROP(DT_CHOSEN(obl_hwtime), pps_gpios)
 #define HAS_RADIO     HAS_ALIAS(lora0)
 #define HAS_GNSS      HAS_ALIAS(gnss)
 #define HAS_USB       HAS_ALIAS(obl_usb)
@@ -48,20 +46,20 @@ BUILD_ASSERT(DT_NODE_EXISTS(BOARD_NODE),
 BUILD_ASSERT(!LISTS(role_boat) || (HAS_RADIO && HAS_GNSS),
 	     "role boat needs a radio (alias lora0) and a receiver (alias gnss)");
 BUILD_ASSERT(!LISTS(role_committee) || HAS_PULSE,
-	     "role committee needs a time pulse (pps-gpios of obl_board)");
+	     "role committee needs a time pulse (pps-gpios of the clock, chosen obl,hwtime)");
 BUILD_ASSERT(!LISTS(role_committee) || HAS_RADIO, "role committee needs a radio (alias lora0)");
 BUILD_ASSERT(!LISTS(role_committee) || HAS_BLUETOOTH || HAS_USB,
 	     "role committee needs Bluetooth (chosen zephyr,bt-hci) or USB (alias obl-usb)");
 BUILD_ASSERT(!LISTS(role_station) || HAS_PULSE,
-	     "role station needs a time pulse (pps-gpios of obl_board)");
+	     "role station needs a time pulse (pps-gpios of the clock, chosen obl,hwtime)");
 BUILD_ASSERT(!LISTS(role_station) || (HAS_RADIO && HAS_USB),
 	     "role station needs a radio (alias lora0) and USB (alias obl-usb)");
 BUILD_ASSERT(!LISTS(role_mark) || HAS_PULSE,
-	     "role mark needs a time pulse (pps-gpios of obl_board)");
+	     "role mark needs a time pulse (pps-gpios of the clock, chosen obl,hwtime)");
 BUILD_ASSERT(!LISTS(role_mark) || (HAS_RADIO && HAS_GNSS),
 	     "role mark needs a radio (alias lora0) and a receiver (alias gnss)");
 BUILD_ASSERT(!LISTS(role_safety) || HAS_PULSE,
-	     "role safety needs a time pulse (pps-gpios of obl_board)");
+	     "role safety needs a time pulse (pps-gpios of the clock, chosen obl,hwtime)");
 BUILD_ASSERT(!LISTS(role_safety) || (HAS_RADIO && HAS_GNSS),
 	     "role safety needs a radio (alias lora0) and a receiver (alias gnss)");
 

@@ -10,6 +10,7 @@
 #include <zephyr/sys/printk.h>
 #include <oblfw/caps.h>
 #include "start_check.h"
+#include "time_report.h"
 #include "usb_touch.h"
 
 #define BLINK_MS     500
@@ -94,6 +95,10 @@ int main(void)
 			if (IS_ENABLED(CONFIG_OBLFW_START_CHECK)) {
 				printk("start check: %s%s\n", failed == NULL ? "passed" : "failed at ",
 				       failed == NULL ? "" : failed);
+				let_console_send();
+			}
+			if (IS_ENABLED(CONFIG_OBLFW_GNSS_FEED)) {
+				time_report_print();
 			}
 		}
 		k_msleep(BLINK_MS);
@@ -102,6 +107,9 @@ int main(void)
 		}
 		if (IS_ENABLED(CONFIG_OBLFW_START_CHECK)) {
 			start_check_feed();
+		}
+		if (IS_ENABLED(CONFIG_OBLFW_GNSS_FEED)) {
+			time_report_poll();
 		}
 		if (IS_ENABLED(CONFIG_OBLFW_USB_TOUCH)) {
 			usb_touch_poll();

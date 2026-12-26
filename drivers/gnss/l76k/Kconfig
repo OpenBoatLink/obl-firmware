@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+
+config OBLFW_GNSS_L76K
+	bool "Quectel L76K receiver (obl,gnss-l76k)"
+	default y
+	depends on DT_HAS_OBL_GNSS_L76K_ENABLED
+	depends on GNSS_REFERENCE_FRAME_WGS84
+	depends on !MCUBOOT
+	select GNSS_NMEA0183
+	select GNSS_NMEA0183_MATCH
+	select GNSS_PARSE
+	select MODEM_BACKEND_UART
+	select MODEM_CHAT
+	select MODEM_MODULES
+	select SERIAL
+	select UART_INTERRUPT_DRIVEN
+	select UART_USE_RUNTIME_CONFIGURE
+
+config OBLFW_GNSS_L76K_STACK_SIZE
+	int "Stack of the thread that sets up the receiver"
+	default 1024
+	depends on OBLFW_GNSS_L76K

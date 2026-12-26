@@ -77,6 +77,72 @@ clock.
 | --- | --- | --- |
 | `obl,hwtime-sim` | the PC simulation, with a rate error that a test sets | one kernel tick |
 | `obl,hwtime-soft` | a board without a time pulse | about a millisecond, never a source of time |
+| `obl,hwtime-nrf` | nRF52840 | steps of 62.5 ns; measured in plan 03-03 |
+| `obl,hwtime-esp32s3` | ESP32-S3 | steps of 12.5 ns, actions 25 ns; measured in plan 03-03 |
+
+The node of chosen `obl,hwtime` names the pins: `pps-gpios` for the time pulse
+and `radio-gpios` for the interrupt of the radio. A board without `pps-gpios` has
+no time pulse, and the build then refuses every role except the boat.
+
+### nRF52840
+
+- timer3 counts 16 MHz from the crystal, which the driver keeps running. timer0
+  and timer1 belong to the Bluetooth controller.
+- An edge goes from the pin to the timer through hardware only (GPIOTE, PPI).
+- A pin or a task of the hardware is set through hardware only. A register action
+  can only start a task, so its value has to be 1.
+- A function runs from the interrupt, `OBLFW_HWTIME_SPIN_US` early, and waits for
+  the exact time. Its interrupt has the usual priority, so another interrupt can
+  delay it. For the send instant use a pin or a task.
+- While a compare is armed with a pin action, the hardware owns that pin. Before
+  and after, the pin follows `gpio_pin_set` as usual.
+
+### ESP32-S3
+
+- The capture timer of MCPWM unit 0 counts 80 MHz and stores the time of an edge in
+  hardware. It has no alarm.
+- Two general purpose timers (group 1) carry out the actions, from an interrupt
+  that comes `OBLFW_HWTIME_SPIN_US` early and waits. The send instant interrupts at
+  level 3, the second action at level 2. Both handlers lie in RAM. A function given
+  as an action has to lie in RAM too, else it is refused.
+- A kernel lock (`irq_lock`) blocks both levels. A lock longer than the early time
+  makes an action late. How often that happens is to measure.
+- The offset between the clock and each timer is measured at the start and once a
+  second. A change of more than 25 ns is counted; it must never happen.
+- Power management has to stay off, because it changes the clock that is counted.
+
+## The L76K receiver
+
+The driver (`obl,gnss-l76k`) sets up the receiver at every start, because the
+receiver forgets everything without its supply and answers no command:
+
+1. It looks for messages at the speed that it knows, then at the other one (9600
+   and 115200 baud), and raises the speed to 115200.
+2. It asks for GGA and RMC messages only, for the satellite systems and the rate.
+3. It counts messages for 2 s. When the rate is not the one wanted, it starts over,
+   three times, then it warns and goes on trying every few seconds. Positions are
+   passed on in the meantime.
+4. After 5 s without a message it starts from the beginning.
+
+| Setting | What the maker's document says |
+| --- | --- |
+| Rate (`PCAS02`) | 1, 2 or 5 positions a second, nothing else |
+| Systems (`PCAS04`) | bit 0 GPS, bit 1 BeiDou, bit 2 GLONASS; GPS and BeiDou unless set otherwise, as the maker does |
+| Messages (`PCAS03`), speed (`PCAS01`), restart (`PCAS10`) | as used here |
+| Sleep | no command; only the wake-up pin. Without the pin: -ENOTSUP |
+| Length and mode of the time pulse | no command: -ENOTSUP |
+| Whether the receiver knows the difference between GPS time and UTC | no message: -ENOTSUP, so the wait of 750 s holds |
+
+The effect of the systems cannot be seen in GGA and RMC messages; the bench
+program can switch on the messages that show it.
+
+## Bench program
+
+`tests/hil/time` runs on a board and takes commands on the USB console: pulses on
+an output, times of edges, a search for the pulse pin, the time path, the error of
+the time without pulses, the receiver, and load beside it (Bluetooth, flash, log).
+Its overlays name the test pins. `load flash on` erases the record and the settings
+of the board.
 
 ## Tracks for the PC simulation
 
@@ -85,3 +151,11 @@ The simulated receiver replays a track: a CSV file with the columns
 program; a program built with `CONFIG_OBLFW_GNSS_SIM_TRACK_FILE=y` takes a file with
 `--gnss-track=<file>`. `tools/sim/gnss_track.py` writes the synthetic track of the
 tests and converts GPX files. Recorded tracks are never committed.
+
+## Documents
+
+| Document | Version | Where | SHA-256 |
+| --- | --- | --- | --- |
+| Quectel, L76K&L26K GNSS Protocol Specification (in Chinese) | V1.2, 16 December 2021 | https://forums.quectel.com/uploads/short-url/kmb3zNuV2SldThkOOJoNg9th40S.pdf | `690ec40af6174d05cbff7cbde5f2200bd55b117b789adbb29c59e21079386595` |
+
+The file is not part of this repository.

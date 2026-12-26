@@ -22,7 +22,11 @@ struct oblfw_gnss_feed_stats {
 
 void oblfw_gnss_feed_stats_get(struct oblfw_gnss_feed_stats *out);
 
-/* Forget the pulse, the second and the trust in UTC: after a cold start of the receiver. Counters start at 0. */
+/*
+ * Forget the pulse, the second and the trust in UTC: after a cold start of the
+ * receiver. Counters start at 0. It also takes the pulse input again, when a test
+ * has used it for itself. Not from an interrupt.
+ */
 void oblfw_gnss_feed_restart(void);
 
 #endif /* OBLFW_GNSS_FEED_H_ */

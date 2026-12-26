@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The pins kept free for test equipment: GPIO 43 is the output, GPIO 44 the input. */
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+/* The input takes the place of the radio, which this program does not use. */
+&obl_hwtime {
+	radio-gpios = <&gpio1 12 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
+};
+
+/ {
+	zephyr,user {
+		out-gpios = <&gpio1 11 GPIO_ACTIVE_HIGH>;
+		scan-gpios = <&gpio0 7 GPIO_ACTIVE_HIGH>,
+			     <&gpio1 12 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+&esp32_bt_hci {
+	status = "okay";
+};
+
+/* Random numbers for the Bluetooth host. */
+&trng0 {
+	status = "okay";
+};

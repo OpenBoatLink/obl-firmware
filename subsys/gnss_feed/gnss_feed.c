@@ -169,6 +169,12 @@ void oblfw_gnss_feed_stats_get(struct oblfw_gnss_feed_stats *out)
 	irq_unlock(key);
 }
 
+/* A board without a pulse wire has positions and seconds only. */
+static void pulse_input_take(void)
+{
+	has_pulse_input = oblfw_hwtime_capture_start(clock_dev, OBLFW_HWTIME_CAPTURE_PPS, pulse_edge, NULL) == 0;
+}
+
 void oblfw_gnss_feed_restart(void)
 {
 	const unsigned int key = irq_lock();
@@ -178,6 +184,7 @@ void oblfw_gnss_feed_restart(void)
 	pairing = (struct pairing){0};
 	state_post(oblfw_hwtime_now_us(clock_dev));
 	irq_unlock(key);
+	pulse_input_take();
 }
 
 static int gnss_feed_init(void)
@@ -185,8 +192,7 @@ static int gnss_feed_init(void)
 	if (!device_is_ready(clock_dev) || !device_is_ready(gnss_dev)) {
 		return -ENODEV;
 	}
-	/* A board without a pulse wire: positions and seconds only. */
-	has_pulse_input = oblfw_hwtime_capture_start(clock_dev, OBLFW_HWTIME_CAPTURE_PPS, pulse_edge, NULL) == 0;
+	pulse_input_take();
 	return 0;
 }
 

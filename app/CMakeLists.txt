@@ -8,4 +8,5 @@ project(obl_firmware)
 
 target_sources(app PRIVATE src/main.c)
 target_sources_ifdef(CONFIG_OBLFW_START_CHECK app PRIVATE src/start_check.c)
+target_sources_ifdef(CONFIG_OBLFW_GNSS_FEED app PRIVATE src/time_report.c)
 target_sources_ifdef(CONFIG_OBLFW_USB_TOUCH app PRIVATE src/usb_touch.c)

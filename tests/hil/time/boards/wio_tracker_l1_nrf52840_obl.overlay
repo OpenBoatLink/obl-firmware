@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The two pins of the Grove connector: P1.11 is the output, P1.12 the input. */
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+&i2c1 {
+	status = "disabled";
+};
+
+/* The input takes the place of the radio, which this program does not use. */
+&obl_hwtime {
+	radio-gpios = <&gpio1 12 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
+};
+
+/ {
+	zephyr,user {
+		out-gpios = <&gpio1 11 GPIO_ACTIVE_HIGH>;
+		/* Where the time pulse may be: the wire, and the connector. */
+		scan-gpios = <&gpio0 2 GPIO_ACTIVE_HIGH>,
+			     <&gpio1 12 GPIO_ACTIVE_HIGH>;
+	};
+};

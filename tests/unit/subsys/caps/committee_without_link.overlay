@@ -4,6 +4,7 @@
 
 / {
 	chosen {
+		obl,hwtime = &clock;
 		/delete-property/ zephyr,bt-hci;
 	};
 
@@ -15,10 +16,14 @@
 	part: part {
 	};
 
+	clock: clock {
+		compatible = "obl,hwtime-sim";
+		pps-gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>;
+	};
+
 	obl_board: obl-board {
 		compatible = "obl,board";
 		board-name = "negative";
 		role-committee;
-		pps-gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>;
 	};
 };

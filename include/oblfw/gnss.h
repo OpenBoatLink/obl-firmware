@@ -22,6 +22,11 @@ __subsystem struct oblfw_gnss_driver_api {
 
 DEVICE_API_EXTENDS(oblfw_gnss, gnss, gnss);
 
+/*
+ * Settings are kept over a sleep and a restart of the receiver. A real receiver
+ * takes a few seconds to follow a change.
+ */
+
 /* Positions a second. -EINVAL: the receiver cannot do this rate. */
 int oblfw_gnss_set_rate(const struct device *dev, uint32_t hz);
 

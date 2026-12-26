@@ -26,9 +26,9 @@ schema_version = 1
 flash_regions = ["FLASH"]
 ram_regions = ["RAM"]
 flash_max = 655360
-ram_max = 19200
+ram_max = 25600
 flash_max_reason = "D-10, from the flash map: slot 0 (644 KiB) less one 4 KiB sector, which MCUboot keeps for the state of an image swap. The application area on the factory bootloader has the same size, so the limit does not change when our bootloader comes."
-ram_max_reason = "Provisional, headroom rule: 15096 B measured on 25 December 2026 for the first image of Phase 2, rounded up to 15 KiB, plus 25 percent."
+ram_max_reason = "Provisional, headroom rule: 20088 B measured on 26 December 2026 with the clock, the receiver driver and the time path of Phase 3, rounded up to 20 KiB, plus 25 percent."
 provisional = ["ram_max"]
 
 [board."wio_tracker_l1/nrf52840/obl".mcuboot]
@@ -44,9 +44,9 @@ provisional = ["ram_max"]
 flash_regions = ["FLASH"]
 ram_regions = ["RAM"]
 flash_max = 655360
-ram_max = 19200
+ram_max = 25600
 flash_max_reason = "From the flash map, as for the OLED variant: slot 0 (644 KiB) less one 4 KiB sector."
-ram_max_reason = "Provisional, headroom rule: 15096 B measured on 25 December 2026, rounded up to 15 KiB, plus 25 percent."
+ram_max_reason = "Provisional, headroom rule: 20088 B measured on 26 December 2026, as for the OLED variant, rounded up to 20 KiB, plus 25 percent."
 provisional = ["ram_max"]
 
 [board."t_beam_1w/esp32s3/procpu".base]

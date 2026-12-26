@@ -8,5 +8,6 @@ zephyr_include_directories(include)
 # generator has to see them.
 zephyr_syscall_include_directories(include/oblfw)
 
+add_subdirectory(lib)
 add_subdirectory(drivers)
 add_subdirectory(subsys)

@@ -1,0 +1,22 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* The driver on an emulated serial port; src/receiver.c plays the receiver. */
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+/ {
+	chosen {
+		obl,gnss = &gnss;
+	};
+
+	port: port {
+		compatible = "zephyr,uart-emul";
+		status = "okay";
+		current-speed = <9600>;
+		rx-fifo-size = <1024>;
+		tx-fifo-size = <256>;
+
+		gnss: gnss {
+			compatible = "obl,gnss-l76k";
+			wakeup-gpios = <&gpio0 5 GPIO_ACTIVE_HIGH>;
+		};
+	};
+};

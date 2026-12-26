@@ -14,6 +14,21 @@
 		obl-usb = &board_cdc_acm_uart;
 	};
 
+	chosen {
+		obl,gnss = &gnss;
+		obl,hwtime = &obl_hwtime;
+	};
+
+	/* timer3 stays disabled, so that no other driver takes it. */
+	obl_hwtime: obl-hwtime {
+		compatible = "obl,hwtime-nrf";
+		timer = <&timer3>;
+		/* The added wire from the time pulse of the receiver to P0.02. */
+		pps-gpios = <&gpio0 2 GPIO_ACTIVE_HIGH>;
+		/* DIO1 of the radio. */
+		radio-gpios = <&gpio0 7 GPIO_ACTIVE_HIGH>;
+	};
+
 	obl_board: obl-board {
 		compatible = "obl,board";
 		board-name = "Wio Tracker L1";
@@ -23,11 +38,15 @@
 		role-station;
 		role-mark;
 		role-safety;
-		/* The added wire from the time pulse of the receiver (TP14) to P0.02. */
-		pps-gpios = <&gpio0 2 GPIO_ACTIVE_HIGH>;
 		/* Restart into the serial mode of the factory bootloader, which
 		 * reads this value (DFU_MAGIC_SERIAL_ONLY_RESET) from GPREGRET. */
 		usb-touch-register = <&gpregret1>;
 		usb-touch-value = <0x4e>;
 	};
+};
+
+/* Quectel L76K. */
+&gnss {
+	compatible = "obl,gnss-l76k";
+	wakeup-gpios = <&gpio1 9 GPIO_ACTIVE_HIGH>;
 };

@@ -48,3 +48,10 @@ exists yet.
   queue (`bus.h`) and `gnss_feed`, which names the UTC second of each time pulse
   (`docs/timing.md`). Simulated clock and receiver with faults and track replay,
   a clock from the kernel time, and contract tests for the drivers to come.
+- Clock drivers for the nRF52840 and the ESP32-S3: edges stored by the hardware,
+  actions at a given time. The time pulse pin is now named on the clock node.
+- Driver for the L76K receiver, which finds the receiver, sets it up and starts
+  over after a silence.
+- The application starts the time path on boards that have both, and prints its state.
+- Bench program for clock and receiver (`tests/hil/time`). Nothing of this has run
+  on a board yet.
