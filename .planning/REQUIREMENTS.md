@@ -199,6 +199,8 @@ Deferred. Tracked but not in the current roadmap.
 
 - **V2-05**: Battery check against the regatta dates ("enough for 8 h")
 - **V2-06**: Start countdown on the racing screen, where the display settings allow it
+- **V2-07**: A map of the other boats, perhaps on the Wio Tracker L2 only, within the display settings. The code that works out where to draw a boat (smooth moves, stale, gone, past track) was finished in `obl-core` commit e1f6440, module `track`, and then removed there (D-110); it needs an `obl-core` of that commit or later
+- **V2-08**: A collision alert, only an idea so far. It would use the position prediction that stays in `obl-core` (`obl_ebr_predict_mm`). Open: how to avoid false alarms between boats that race close together
 
 ## Out of Scope
 
