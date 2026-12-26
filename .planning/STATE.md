@@ -1,19 +1,19 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.0
-current_phase: 03
-current_phase_name: Time base and GNSS
+current_phase: 04
+current_phase_name: Radio drivers and timing bench
 status: executing
-stopped_at: Plan 03-02 done, next 03-03
+stopped_at: Phase 3 done, next 04-01
 last_updated: "2026-12-26T12:00:00.000Z"
 last_activity: 2026-12-26
-last_activity_desc: Plan 03-02 done
+last_activity_desc: Plan 03-03 done
 state_head: dda3a7a31dbdf60e1d0d25170cccf5e9833beee6
 progress:
   total_phases: 12
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 48
-  completed_plans: 14
+  completed_plans: 15
 ---
 
 # Project State
@@ -23,16 +23,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-20); names and calls shared by the phases: .planning/CONTRACTS.md
 
 **Core value:** Every OBL device carries out what `obl-core` decides at the exact moment it asks for, on every supported board, and keeps tracking without a phone.
-**Current focus:** Phase 03 — Time base and GNSS
+**Current focus:** Phase 04 — Radio drivers and timing bench
 
 ## Current Position
 
-Phase: 03 (Time base and GNSS) — EXECUTING
-Plan: 2 of 3 done; the drivers for both chips and the receiver build but have not run on a board (03-03); Phase 2 open: L2 Pro on hardware (BRD-07)
+Phase: 04 (Radio drivers and timing bench) — NEXT
+Plan: Phase 3 done, measured on two Wio Tracker L1 and the T-Beam; open there: UTC after a start without any supply; Phase 2 open: L2 Pro on hardware (BRD-07)
 Status: Phase 1 complete (CI green on 21 December 2026); Phases 2 to 11 planned, plan 02-01 done: first image runs on a Wio Tracker L1; plan 02-02 done: T-Beam, e-ink variant and RAK4631 build, flash maps written and checked; plan 02-03 done: the Wio Tracker L2 builds from the maker's documents
-Last activity: 2026-12-26 — Plan 03-02 done, drivers for clock and receiver and the bench program build
+Last activity: 2026-12-26 — Plan 03-03 done, clock and receiver measured on the boards, hang after 268 s fixed
 
-Progress: [███░░░░░░░] 29% (14 of 48 plans)
+Progress: [███░░░░░░░] 31% (15 of 48 plans)
 
 ## Performance Metrics
 
@@ -114,6 +114,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-25
-Stopped at: own bootloader moved to Phase 8.1; Phase 2 plans done; next is 03-01
+Last session: 2026-12-26
+Stopped at: Phase 3 done; next is 04-01
 Resume file: None

@@ -184,8 +184,43 @@ First measurement on 25 December 2026: Wio Tracker L1 (nRF52840, SX1262) with th
 
 - The start delay is constant and has to be subtracted by the driver: the packet begins at most about 117 us (SX1262, 40 us ramp), 287 us (SX1262, 200 us ramp) and 124 us (LR2021, 48 us ramp) after the send command; the figures include the delay of the receiver.
 - The LR2021 lost 16 % of the HB packets of the SX1262 (37 of 225) at a very strong signal while its preamble detector was set to the full 16 bits; with 8 bits it lost 2 of 301, with the detector off 0 of 225. The driver uses 8 bits; "off" is to be compared at a weak signal, where it may cause false starts.
-- The time pulse input of the T-Beam sees up to four false rising edges when the pulse ends, 100 ms after the true edge. Edges in this part of the second have to be ignored and are no sign of a fault.
+- The time pulse input of the T-Beam sees false rising edges when the pulse ends, 100 ms after the true edge. Cause found on 26 December 2026: the pulse comes through a diode and nothing drew the line low. With a pull-down in the board file there are none.
 - Not measured: the constant offset between two receivers, weak signals, a moving boat, temperature changes, the moment when the power amplifier is really off.
+
+### Time base measurements (26 December 2026)
+
+The firmware's own drivers, bench program `tests/hil/time`, two Wio Tracker L1 with the added wire and one T-Beam 1W, at a window. The source of the pulses is the receiver of each board. No pulse generator and no logic analyser were used: the figures contain the error of the receiver, so the capture is at least this good. The clock reports whole microseconds.
+
+| Measured | Wio Tracker L1 | T-Beam 1W | Wanted |
+| --- | --- | --- | --- |
+| Pin of the pulse | P0.02 | GPIO7 | |
+| Seconds between 1000 pulses, with advertising, flash writing and 100 log lines a second: mean | 999994.006 us | 1000000.022 us | |
+| Standard deviation | 0.13 us | 0.23 us | |
+| Least and most | 999993 and 999995 us | 999999 and 1000001 us | 1 us, the step of the clock |
+| Clock against its action timers, changes of more than 25 ns in 1156 checks (19 minutes) | not applicable | 0 | 0 |
+| Pulse stopped (receiver put to sleep): `PPS_LATE`, `PPS_LOST` after the last pulse | 1.100 s, 2.100 s | not measured | 2 intervals |
+| Message after its pulse at 1 Hz: median, 99 of 100, most | 121 to 123 ms, 201 ms, 241 ms | 86 ms, 117 ms, 122 ms | median below 400 ms |
+| The same at 5 Hz | 120 ms, 194 ms, 375 ms | not measured | |
+
+Error of the time without pulses, after 5 minutes with pulses (the T-Beam after 2.5 minutes):
+
+| Conditions | 10 s | 60 s | 300 s | 600 s |
+| --- | --- | --- | --- | --- |
+| Wio Tracker L1, steady room temperature, two boards, worst | 1 us | 2 us | 9 us | 24 us |
+| T-Beam 1W, steady room temperature | 1 us | 1 us | 2 us | 5 us |
+| Wio Tracker L1 warming from 36 to 43 degrees C in 10 minutes | 1 us | 16 us | 191 us | 569 us |
+| Uncertainty that `obl-core` states | 23 us | 123 us | 603 us | 1205 us |
+
+- Below 5 us after 60 s holds at a steady temperature, not while the board warms up. The rate changed by at most 1.5 ppm there. The default of `obl-core` (2 ppm) was never exceeded and stays. **A faster change, such as a device from the sun into cold water, is not measured and could exceed it.**
+- **Fault found and fixed:** the clock of the nRF52840 hung the board 268 s after the start, when the 32-bit counter passed 0 and the unused compare registers matched. Compares now interrupt only while they are in use. No test on the computer can show this; every board test of the clock therefore runs for longer than 5 minutes.
+- The application itself ran for 16 minutes on a Wio Tracker L1 without a restart and reported pulses after the wait of 750 s.
+- **Pull-down on every time pulse input.** It ends the false edges of the T-Beam and keeps the input quiet on a Wio without the wire.
+- Receiver (L76K): 1, 2 and 5 positions a second, the systems (bit 1 BeiDou, bit 2 GLONASS, as in the maker's document), 115200 baud, sleep and wake by the pin all work. Lock on the pulse 17 s after the wake-up. A change of the systems cost the T-Beam its fix for minutes at a weak signal, so they are set at the start only.
+- Without a fix the receiver gives no pulse (seen on the T-Beam after a change of the systems). A metal cover over the receiver did not take the fix away, so the covered antenna itself is not shown; the firmware reports no pulse without a fix in either case.
+- UTC after a cold start by command: right from the first pulse on in 3 of 3 runs (15 minutes each, 2318 pulses, first pulse after 2 to 3 minutes). The receiver kept its supply, so it may have kept the difference between GPS time and UTC too. The wait of 750 s stays until a start after hours without any supply is measured and the owner agrees.
+- Flash writing without a pause on the T-Beam (a sector about every 0.15 s) loses messages of the receiver, and the time state falls back for about 2 s. The pulses are not touched. To repeat in Phase 6 with the write rate of the real record.
+- **The watchdog of the nRF52840 goes on through a software restart.** The application starts one of 30 s, so a program that is started from it has to feed it. Our bootloader (Phase 8.1) must feed it during a swap or an update over the cable.
+- Dropped at the owner's suggestion: pulses made by a second board, the pulled jumper and the added false pulse. The sleep of the receiver shows the loss, the T-Beam showed real false edges, and the simulation covers both.
 
 ## To test
 

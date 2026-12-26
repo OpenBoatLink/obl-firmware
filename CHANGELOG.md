@@ -53,5 +53,8 @@ exists yet.
 - Driver for the L76K receiver, which finds the receiver, sets it up and starts
   over after a silence.
 - The application starts the time path on boards that have both, and prints its state.
-- Bench program for clock and receiver (`tests/hil/time`). Nothing of this has run
-  on a board yet.
+- Bench program for clock and receiver (`tests/hil/time`). Clock, receiver and time
+  path are measured on the Wio Tracker L1 and the T-Beam 1W.
+- Fixed: the clock of the nRF52840 hung the board 268 s after the start.
+- Fixed: false edges on the time pulse input of the T-Beam 1W; every pulse input has
+  a pull-down now.

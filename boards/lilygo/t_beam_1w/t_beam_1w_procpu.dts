@@ -106,8 +106,8 @@
 		capture-unit = <&mcpwm0>;
 		tx-timer = <&timer2>;
 		aux-timer = <&timer3>;
-		/* The time pulse of the receiver, behind a diode. */
-		pps-gpios = <&gpio0 7 GPIO_ACTIVE_HIGH>;
+		/* The time pulse of the receiver, behind a diode: nothing but the pull-down draws the line low. */
+		pps-gpios = <&gpio0 7 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
 		/* DIO10 of the radio. */
 		radio-gpios = <&gpio0 1 GPIO_ACTIVE_HIGH>;
 	};

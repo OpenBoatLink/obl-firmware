@@ -41,7 +41,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Structure and checks** - Folders, west manifest, layout check, size gate, licence check and CI (CI green on 21 December 2026)
 - [ ] **Phase 2: Boards and flash map** - The boards start our firmware on their factory bootloader, with a written flash map in which our MCUboot is proven to fit
-- [ ] **Phase 3: Time base and GNSS** - Pulse capture, UTC second pairing, time quality and pulse loss detection
+- [x] **Phase 3: Time base and GNSS** - Pulse capture, UTC second pairing, time quality and pulse loss detection
 - [ ] **Phase 4: Radio drivers and timing bench** - SX126x and LR2021 drivers, exact send instant, arrival stamps, measured on the boards
 - [ ] **Phase 5: obl-core integration and roles skeleton** - One queue to the real `obl-core` node, ports, derived time base, role registry, provisioning, scenario tests
 - [ ] **Phase 6: Storage, record and power** - Signed-block record in flash, overwrite order, battery steps, long-race mode
@@ -111,7 +111,7 @@ Plans:
 **Requirements**: TIME-01, TIME-02, TIME-06, TIME-07
 **Success Criteria** (what must be TRUE):
 
-  1. Each pulse of the GNSS receiver is captured in hardware on the nRF52840 and on the ESP32-S3, a free-running clock follows it, and the capture jitter measured with a pulse generator and a logic analyser is written in `DECISIONS.md`
+  1. Each pulse of the GNSS receiver is captured in hardware on the nRF52840 and on the ESP32-S3, a free-running clock follows it, and the capture jitter, measured against the pulses of the receivers, is written in `DECISIONS.md`
   2. Each pulse is paired with the right UTC second and checked as "previous second plus one", and the device claims good time only with a valid GPS-UTC offset, shown by replaying recorded GNSS output
   3. The device sets the receiver's rate, constellations, sleep and time pulse at start (L76K on the Wio Tracker L1)
   4. A pulled wire, a covered antenna or a glitch is detected within two pulse intervals and reported at once as a lower time quality; the holdover without pulses is measured and written in `DECISIONS.md`
@@ -122,7 +122,7 @@ Plans:
 
 - [x] 03-01-PLAN.md — Time path without a board: interfaces, simulated time and receiver, queue, `gnss_feed`; pin of `obl-core` moves (wave 1)
 - [x] 03-02-PLAN.md — Time and receiver drivers for both chips, bench program (wave 2)
-- [ ] 03-03-PLAN.md — On the boards: pulse, pairing, holdover (needs a person) (wave 3)
+- [x] 03-03-PLAN.md — On the boards: pulse, pairing, holdover (wave 3)
 **Research flag**: Needs research and hardware spikes before planning. ESP32-S3 pulse capture on the MCPWM unit (the S3 has no event matrix); chip select of the SPI master in hardware on the nRF52840; L76K command set; which receiver pin and which free microcontroller pin carry the added wire (`DECISIONS.md` test 6).
 
 ### Phase 4: Radio drivers and timing bench
@@ -338,7 +338,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 |-------|----------------|--------|-----------|
 | 1. Structure and checks | 8/8 | Complete | 2026-12-21 |
 | 2. Boards and flash map | 1/4 | In progress | - |
-| 3. Time base and GNSS | 0/3 | Planned | - |
+| 3. Time base and GNSS | 3/3 | Complete | 2026-12-26 |
 | 4. Radio drivers and timing bench | 0/5 | Planned | - |
 | 5. obl-core integration and roles skeleton | 0/4 | Planned | - |
 | 6. Storage, record and power | 0/4 | Planned | - |

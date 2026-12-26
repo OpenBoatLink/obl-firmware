@@ -18,6 +18,7 @@
 #define WIDTH_US     100u
 #define PERIOD_US    1000000u
 #define GLITCH_US    200000u
+#define FALSE_EDGE_US 150000u /* as gnss_feed: a pulse can have false edges at its end */
 #define CAP_TEST     OBLFW_HWTIME_CAPTURE_RADIO /* the overlays put the test input there */
 
 static const struct device *const clock_dev = DEVICE_DT_GET(CLOCK_NODE);
@@ -189,6 +190,7 @@ static int cmd_cap_log(const struct shell *sh, size_t argc, char **argv)
 	uint64_t before = 0u;
 	uint64_t at;
 	uint32_t n = 0u;
+	uint32_t ignored = 0u;
 	int64_t base = 0; /* the first difference; the sums stay small around it */
 	int64_t sum = 0;
 	int64_t least = INT64_MAX;
@@ -203,6 +205,10 @@ static int cmd_cap_log(const struct shell *sh, size_t argc, char **argv)
 		return ret;
 	}
 	while (n < wanted && k_msgq_get(&edges, &at, K_SECONDS(3)) == 0) {
+		if (before != 0u && at - before < FALSE_EDGE_US) {
+			ignored++;
+			continue;
+		}
 		if (before != 0u) {
 			const int64_t diff = (int64_t)(at - before);
 			int64_t off;
@@ -233,9 +239,9 @@ static int cmd_cap_log(const struct shell *sh, size_t argc, char **argv)
 		return 0;
 	}
 	/* Nanoseconds; exact as long as the differences stay within some milliseconds of each other. */
-	shell_print(sh, "n %u, mean %lld ns, deviation %u ns, min %lld us, max %lld us%s", n,
+	shell_print(sh, "n %u, mean %lld ns, deviation %u ns, min %lld us, max %lld us, %u false edges%s", n,
 		    base * 1000 + sum * 1000 / (int64_t)n,
-		    square_root((squares * 1000000u - (uint64_t)(sum * sum) * 1000000u / n) / n), least, most,
+		    square_root((squares * 1000000u - (uint64_t)(sum * sum) * 1000000u / n) / n), least, most, ignored,
 		    n < wanted ? ", then 3 s without an edge" : "");
 	return 0;
 }

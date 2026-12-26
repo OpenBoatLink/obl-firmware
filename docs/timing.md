@@ -77,12 +77,15 @@ clock.
 | --- | --- | --- |
 | `obl,hwtime-sim` | the PC simulation, with a rate error that a test sets | one kernel tick |
 | `obl,hwtime-soft` | a board without a time pulse | about a millisecond, never a source of time |
-| `obl,hwtime-nrf` | nRF52840 | steps of 62.5 ns; measured in plan 03-03 |
-| `obl,hwtime-esp32s3` | ESP32-S3 | steps of 12.5 ns, actions 25 ns; measured in plan 03-03 |
+| `obl,hwtime-nrf` | nRF52840 | steps of 62.5 ns; every pulse of 1000 within 1 µs of its prediction, under load |
+| `obl,hwtime-esp32s3` | ESP32-S3 | steps of 12.5 ns, actions 25 ns; every pulse of 1000 within 1 µs of its prediction, under load |
 
 The node of chosen `obl,hwtime` names the pins: `pps-gpios` for the time pulse
 and `radio-gpios` for the interrupt of the radio. A board without `pps-gpios` has
-no time pulse, and the build then refuses every role except the boat.
+no time pulse, and the build then refuses every role except the boat. Give
+`pps-gpios` a pull-down: a pulse that comes through a diode is not drawn low by the
+receiver, and the slow fall gives false edges. An input without its wire picks up
+noise.
 
 ### nRF52840
 
@@ -91,6 +94,8 @@ no time pulse, and the build then refuses every role except the boat.
 - An edge goes from the pin to the timer through hardware only (GPIOTE, PPI).
 - A pin or a task of the hardware is set through hardware only. A register action
   can only start a task, so its value has to be 1.
+- A compare interrupts only while it is in use. Its register goes on matching once
+  in 268 s, each time the counter passes the value again.
 - A function runs from the interrupt, `OBLFW_HWTIME_SPIN_US` early, and waits for
   the exact time. Its interrupt has the usual priority, so another interrupt can
   delay it. For the send instant use a pin or a task.
@@ -136,13 +141,19 @@ receiver forgets everything without its supply and answers no command:
 The effect of the systems cannot be seen in GGA and RMC messages; the bench
 program can switch on the messages that show it.
 
+Seen on the boards: a change of the systems can cost the fix for minutes when the
+signal is weak, so set them at the start only. A change of the rate keeps the fix.
+Without a fix the receiver gives no pulse. Flash writing without a pause on the
+ESP32-S3 loses messages, not pulses.
+
 ## Bench program
 
 `tests/hil/time` runs on a board and takes commands on the USB console: pulses on
 an output, times of edges, a search for the pulse pin, the time path, the error of
 the time without pulses, the receiver, and load beside it (Bluetooth, flash, log).
 Its overlays name the test pins. `load flash on` erases the record and the settings
-of the board.
+of the board. When the application ran before it, the board restarts once within
+30 s: the watchdog of the application goes on and this program does not feed it.
 
 ## Tracks for the PC simulation
 

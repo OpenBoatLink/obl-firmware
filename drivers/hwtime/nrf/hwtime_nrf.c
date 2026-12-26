@@ -387,6 +387,7 @@ static void compare_load(const struct device *dev, uint8_t ch, uint64_t now)
 	if (cmp->task != 0u) {
 		nrfx_gppi_conn_enable(cmp->ppi);
 	}
+	nrf_timer_int_enable(cfg->timer, nrf_timer_compare_int_get(CC_COMPARE(ch)));
 	nrf_timer_cc_set(cfg->timer, CC_COMPARE(ch), (uint32_t)cmp->fire);
 	cmp->loaded = true;
 }
@@ -401,6 +402,8 @@ static bool compare_unload(const struct device *dev, uint8_t ch)
 	bool matched = false;
 
 	if (cmp->loaded) {
+		/* The register goes on matching, once in 268 s: that must not interrupt. */
+		nrf_timer_int_disable(cfg->timer, nrf_timer_compare_int_get(CC_COMPARE(ch)));
 		if (cmp->task != 0u) {
 			nrfx_gppi_conn_disable(cmp->ppi);
 		}
@@ -571,9 +574,8 @@ static int nrf_init(const struct device *dev)
 	nrf_timer_prescaler_set(cfg->timer, 0u); /* 16 MHz */
 	nrf_timer_task_trigger(cfg->timer, NRF_TIMER_TASK_CLEAR);
 	nrf_timer_cc_set(cfg->timer, CC_EXTEND, EXTEND_TICKS);
-	nrf_timer_int_enable(cfg->timer, nrf_timer_compare_int_get(CC_COMPARE(OBLFW_HWTIME_COMPARE_TX)) |
-						 nrf_timer_compare_int_get(CC_COMPARE(OBLFW_HWTIME_COMPARE_AUX)) |
-						 nrf_timer_compare_int_get(CC_EXTEND));
+	/* The other compares interrupt only while they are loaded. */
+	nrf_timer_int_enable(cfg->timer, nrf_timer_compare_int_get(CC_EXTEND));
 	cfg->irq_connect();
 	irq_enable(cfg->irq);
 	nrf_timer_task_trigger(cfg->timer, NRF_TIMER_TASK_START);

@@ -23,8 +23,8 @@
 	obl_hwtime: obl-hwtime {
 		compatible = "obl,hwtime-nrf";
 		timer = <&timer3>;
-		/* The added wire from the time pulse of the receiver to P0.02. */
-		pps-gpios = <&gpio0 2 GPIO_ACTIVE_HIGH>;
+		/* The added wire from the time pulse of the receiver to P0.02; quiet on a board without it. */
+		pps-gpios = <&gpio0 2 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
 		/* DIO1 of the radio. */
 		radio-gpios = <&gpio0 7 GPIO_ACTIVE_HIGH>;
 	};

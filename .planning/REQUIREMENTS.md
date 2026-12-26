@@ -46,15 +46,15 @@ Requirements marked *waits for `obl-core`* or *waits for `obl-shore`* are built 
 
 ### Time
 
-- [ ] **TIME-01**: The device captures each GNSS time pulse in hardware and keeps a free-running clock corrected to it, with a time quality value passed to `obl-core`
-- [ ] **TIME-02**: The device pairs each pulse with the right UTC second, checks that it is the previous second plus one, and claims good time only with a valid GPS-UTC offset
+- [x] **TIME-01**: The device captures each GNSS time pulse in hardware and keeps a free-running clock corrected to it, with a time quality value passed to `obl-core`
+- [x] **TIME-02**: The device pairs each pulse with the right UTC second, checks that it is the previous second plus one, and claims good time only with a valid GPS-UTC offset
   - The pairing logic is `obl-core` `air/timebase` (AIR-03); the firmware supplies the pulse captures and the receiver's UTC messages, and its tests prove the result.
 - [ ] **TIME-03**: A device without a time pulse plays only a tier 3 boat node and uses the derived time base of specification v0.7.1 (Timing): the second from the arrival of the GNSS message, the slot timing from packets of nodes that have a time pulse. It sends HB only while within ±30 µs of those nodes, otherwise LoRa only by random access while it knows the start of the second within ±0.7 ms, otherwise nothing. It sets `time_derived` and is never a time source for others; its time state shows "derived"
   - The rules are `obl-core`'s (mandatory module `obl_sched`, derived time base); the firmware supplies the time stamps, the GNSS message arrival and the time quality, and never sends on its own.
 - [ ] **TIME-04**: A packet leaves the antenna within ±5 µs of the requested instant on boards with a time pulse, and within ±0.7 ms on tier 3 devices, measured on hardware with Bluetooth, recording and logging active
 - [ ] **TIME-05**: Every received packet carries a hardware time stamp of its arrival, calibrated per chip, precise enough for the ±30 µs rule of TIME-03 (target: a few microseconds)
-- [ ] **TIME-06**: The firmware sets the GNSS receiver's rate, constellations, sleep and time pulse (L76K on the Wio Tracker L1)
-- [ ] **TIME-07**: A missing or implausible time pulse (a broken wire, a covered antenna, a glitch) is detected within two pulse intervals; the firmware then passes no more pulses to `obl-core` and shows the loss, so that sending stops as the specification requires (a device in distress may go on for 60 s)
+- [x] **TIME-06**: The firmware sets the GNSS receiver's rate, constellations, sleep and time pulse (L76K on the Wio Tracker L1)
+- [x] **TIME-07**: A missing or implausible time pulse (a broken wire, a covered antenna, a glitch) is detected within two pulse intervals; the firmware then passes no more pulses to `obl-core` and shows the loss, so that sending stops as the specification requires (a device in distress may go on for 60 s)
 
 ### Radio
 
@@ -258,13 +258,13 @@ Created with the roadmap on 20 December 2026. Hardware measurement requirements 
 | UPD-07 | Phase 9 | Pending |
 | UPD-08 | Phase 8.1 | Pending |
 | UPD-09 | Phase 8.1 | Pending |
-| TIME-01 | Phase 3 | Pending |
-| TIME-02 | Phase 3 | Pending |
+| TIME-01 | Phase 3 | Complete |
+| TIME-02 | Phase 3 | Complete |
 | TIME-03 | Phase 5 | Pending |
 | TIME-04 | Phase 4 | Pending |
 | TIME-05 | Phase 4 | Pending |
-| TIME-06 | Phase 3 | Pending |
-| TIME-07 | Phase 3 | Pending |
+| TIME-06 | Phase 3 | Complete |
+| TIME-07 | Phase 3 | Complete |
 | RAD-01 | Phase 4 | Pending |
 | RAD-02 | Phase 4 | Pending |
 | RAD-03 | Phase 4 | Pending |
